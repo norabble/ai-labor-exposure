@@ -17,10 +17,12 @@ from cps_detailed_validation import (
     major_period_correlations,
     major_scores,
     oews_major_agreement,
+    oews_start_employment,
     published_ten_group_agreement,
     rollup_to_majors,
     run_views,
 )
+from weighted_stats import weighted_pearson
 
 
 def panel_rows(cells):
@@ -73,6 +75,27 @@ class TestDetailedPeriodCorrelations:
         assert set(period_df["period"]) == {"2021_2022", "2022_2023"}
         assert (period_df["fit_r"] > 0.5).all()
         assert period_df.set_index("period").loc["2022_2023", "era"] == "ai"
+
+    def test_detailed_fit_is_weighted_by_start_employment_and_keeps_the_unweighted_r(self):
+        panel_df, unit_scores_df = synthetic_inputs()
+        # Make unit 1 enormous and send it against the trend: the weighted r must fall below the unweighted one.
+        big = (panel_df["occ1990dd"] == 1) & (panel_df["year"] == 2022)
+        panel_df.loc[big, "employed_thousands"] = 1e7
+        panel_df.loc[(panel_df["occ1990dd"] == 1) & (panel_df["year"] == 2023), "employed_thousands"] = 3e7
+        trends_df = build_detailed_trends(panel_df)
+        period_df = detailed_period_correlations(
+            unit_scores_df, trends_df, panel_df, ["composition_net_change"], pd.Index(range(1, 31)), cutoff=None
+        )
+        row = period_df[period_df["period"] == "2022_2023"].iloc[0]
+        indexed_trends_df = trends_df.set_index("occ1990dd")
+        expected = weighted_pearson(
+            unit_scores_df.set_index("occ1990dd")["composition_net_change"],
+            indexed_trends_df["emp_growth_2022_2023"],
+            indexed_trends_df["TOT_EMP_2022"],
+        )
+        assert row["fit_r"] == pytest.approx(expected.r)
+        assert row["fit_r_unweighted"] == pytest.approx(expected.unweighted_r)
+        assert row["fit_r"] < row["fit_r_unweighted"]
 
     def test_units_below_the_labeled_share_floor_are_excluded(self):
         panel_df, unit_scores_df = synthetic_inputs(unlabeled_units=range(1, 6))
@@ -176,6 +199,18 @@ class TestMajorPeriodCorrelations:
         assert (period_df["n_units"] == 22).all()
         assert (period_df["fit_r"] > 0.5).all()
 
+    def test_majors_are_weighted_by_rollup_start_employment(self):
+        scored_df, trends_df = _major_inputs(slope=0.05)
+        trends_df.loc[0, "emp_growth_2022_2023"] = 3.0
+        trends_df.loc[0, "TOT_EMP_2022"] = 1e9
+        scores_df = major_scores(scored_df, "TOT_EMP_2025", ["composition_net_change"])
+        period_df = major_period_correlations(scores_df, trends_df, ["composition_net_change"])
+        row = period_df[period_df["period"] == "2022_2023"].iloc[0]
+        expected = weighted_pearson(scores_df["composition_net_change"], trends_df["emp_growth_2022_2023"], trends_df["TOT_EMP_2022"])
+        assert row["fit_r"] == pytest.approx(expected.r)
+        assert row["fit_r_unweighted"] == pytest.approx(expected.unweighted_r)
+        assert abs(row["fit_r"] - row["fit_r_unweighted"]) > 0.01
+
     def test_fewer_than_twenty_majors_gives_no_row(self):
         scored_df, trends_df = _major_inputs(slope=0.05)
         thin_scores_df = major_scores(scored_df.head(MINIMUM_ROLLUP_MAJORS - 1), "TOT_EMP_2025", ["composition_net_change"])
@@ -192,6 +227,7 @@ class TestAgreementReports:
         assert agreement_df.loc[0, "soc_major"] == "11"
         assert agreement_df.loc[0, "oews_growth"] == pytest.approx(0.05)
         assert agreement_df.loc[0, "cps_growth"] == pytest.approx(0.10)
+        assert oews_start_employment(agreement_df, sector_trends_df).tolist() == [200.0]
 
     def test_published_agreement_labels_the_reconstruction_segments(self):
         rollup_df = pd.DataFrame({"year": [1990, 2001, 2010], "soc_major": ["41"] * 3, "employed_thousands": [110.0, 100.0, 99.0]})

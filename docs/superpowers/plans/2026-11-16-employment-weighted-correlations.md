@@ -127,11 +127,11 @@
 - Consumes: Tasks 1, 4.
 - Produces: `fit_r` weighted by the trends table's `TOT_EMP_<start>`; `fit_r_unweighted` added. `reliability_for_units` takes the same weights and returns `1 − weighted mean(sampling variance of growth) / weighted variance(observed growth)`, so `fit_r_corrected` stays consistent with the weighted `fit_r`. The OEWS agreement r is weighted by OEWS start-year employment and the unweighted value printed beside it.
 
-- [ ] **Step 1:** Update expectations; add `test_reliability_uses_same_weights_as_fit` (constant weights reproduce the current reliability).
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** `pytest tests/test_cps_detailed_validation.py tests/test_cps_detailed_measurement.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update expectations; add `test_reliability_uses_same_weights_as_fit` (constant weights reproduce the current reliability).
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** `pytest tests/test_cps_detailed_validation.py tests/test_cps_detailed_measurement.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 6: Displaced Worker Supplement rate measure
 
@@ -200,3 +200,5 @@
 - **Task 3 — a frame without the start-year column raises.** `period_employment_weights` raises `ValueError` rather than falling back to the latest employment column. To make that hold, `dynamic_validation_df` now carries every `TOT_EMP_<year>` column, and the harmonized-unit frame carries the harmonized table's own.
 - **Task 4 — a missing start-year column skips the period at harmonized-unit level too.** The plan named this behaviour only for the CPS ten-group level; `occupation_correlation` follows the same rule, returning `None` when the harmonized table lacks `TOT_EMP_<start>`.
 - **Task 4 — `build_year_over_year_growth` gained a column.** `cps_panel.build_year_over_year_growth` now also returns `year_ago_employment`, because the A-19 year-over-year correlation needs CPS employment at the window's start month and the function previously returned growth alone.
+- **Task 5 — reliability is switched by a flag, and the reliability table reports both.** `reliability_for_units` lives in `cps_detailed_measurement.py` (the plan named `cps_detailed_validation.py`) and takes `weight_by_employment: bool = False` rather than a weights argument; the weight is the panel's own start-year employment, which `growth_frame` now returns as `start_employment`. `cps_detailed_reliability.csv` gains `reliability_unweighted`, and its `reliability` column is now the weighted figure.
+- **Task 5 — OEWS agreement weight.** A small helper, `oews_start_employment`, looks up OEWS `TOT_EMP_<start>` per agreement row; `cps_major_oews_agreement.csv` itself is unchanged.

@@ -40,7 +40,6 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 import composition_era_validation as era_validation
 from analyze_bls import attach_growth_columns
@@ -74,6 +73,7 @@ from occ1990dd_soc_bridge import (
     occ1990dd_composition_stability,
     score_units,
 )
+from weighted_stats import start_employment_column, weighted_pearson
 
 RSE_CUTOFF = 0.20
 SWEEP_CUTOFFS = (0.10, 0.20, 0.30, None)
@@ -92,7 +92,19 @@ STABILITY_OUTPUT_PATH = "data/output/occ1990dd_composition_stability.csv"
 BRIDGE_CHECK_OUTPUT_PATH = "data/output/occ1990dd_bridge_check.csv"
 OCCUPATION_TRENDS_PATH = "data/output/bls_trends.csv"
 
-PERIOD_COLUMNS = ["period", "score", "fit_r", "fit_p", "n_units", "era", "is_covid", "is_seam", "reliability", "fit_r_corrected"]
+PERIOD_COLUMNS = [
+    "period",
+    "score",
+    "fit_r",
+    "fit_r_unweighted",
+    "fit_p",
+    "n_units",
+    "era",
+    "is_covid",
+    "is_seam",
+    "reliability",
+    "fit_r_corrected",
+]
 
 # This run's gate G4 verdict, set every time run() executes (including every early-return path)
 # so a caller — dws_detailed_validation.run(g4_passed_this_run=...) in particular — never acts on
@@ -140,28 +152,37 @@ def detailed_period_correlations(
         start_year, end_year = (int(part) for part in period.split("_"))
         units = fixed_units if fixed_units is not None else eligible_for_period(rse_df, start_year, end_year, cutoff)
         units = pd.Index(units).intersection(labeled)
-        reliability = reliability_for_units(panel_df, start_year, end_year, units, HEADLINE_UNIVERSE)
+        reliability = reliability_for_units(panel_df, start_year, end_year, units, HEADLINE_UNIVERSE, weight_by_employment=True)
+        start_employment_col = start_employment_column(growth_column)
+        if start_employment_col not in growth_by_unit.columns:
+            continue
         for score_column in score_columns:
             if score_column not in scores_df.columns:
                 continue
             paired_df = pd.DataFrame(
-                {"score": scores_df[score_column].reindex(units), "growth": growth_by_unit[growth_column].reindex(units)}
+                {
+                    "score": scores_df[score_column].reindex(units),
+                    "growth": growth_by_unit[growth_column].reindex(units),
+                    "start_employment": growth_by_unit[start_employment_col].reindex(units),
+                }
             ).dropna()
+            paired_df = paired_df[paired_df["start_employment"] > 0]
             if len(paired_df) < era_validation.MINIMUM_UNITS or paired_df["score"].nunique() < 2 or paired_df["growth"].nunique() < 2:
                 continue
-            correlation, p_value = stats.pearsonr(paired_df["score"], paired_df["growth"])
+            unit_fit = weighted_pearson(paired_df["score"], paired_df["growth"], paired_df["start_employment"])
             correlation_rows.append(
                 {
                     "period": period,
                     "score": score_column,
-                    "fit_r": float(correlation),
-                    "fit_p": float(p_value),
-                    "n_units": len(paired_df),
+                    "fit_r": float(unit_fit.r),
+                    "fit_r_unweighted": float(unit_fit.unweighted_r),
+                    "fit_p": float(unit_fit.p),
+                    "n_units": unit_fit.n,
                     "era": "ai" if era_validation.is_ai_era(growth_column) else "pre_ai",
                     "is_covid": period in era_validation.COVID_PERIODS,
                     "is_seam": period in HEADLINE_EXCLUDED_SEAM_PERIODS,
                     "reliability": reliability,
-                    "fit_r_corrected": corrected_correlation(float(correlation), reliability),
+                    "fit_r_corrected": corrected_correlation(float(unit_fit.r), reliability),
                 }
             )
     return pd.DataFrame(correlation_rows, columns=PERIOD_COLUMNS)
@@ -347,30 +368,42 @@ def major_scores(scored_df: pd.DataFrame, employment_column: str, score_columns:
 
 
 def major_period_correlations(major_scores_df: pd.DataFrame, rollup_trends_df: pd.DataFrame, score_columns: list[str]) -> pd.DataFrame:
-    """Pearson r per (period, score) across SOC majors — the sector specification, seams flagged but kept."""
+    """Employment-weighted Pearson r per (period, score) across SOC majors — the sector specification, seams flagged but kept.
+
+    Majors are weighted by the rollup's own start-of-period employment.
+    """
     correlation_rows = []
     for growth_column in era_validation.discover_period_columns(rollup_trends_df):
         period = era_validation.period_key(growth_column)
+        start_employment_col = start_employment_column(growth_column)
+        if start_employment_col not in rollup_trends_df.columns:
+            continue
         for score_column in score_columns:
             paired_df = (
-                major_scores_df[["soc_major", score_column]].merge(rollup_trends_df[["soc_major", growth_column]], on="soc_major").dropna()
+                major_scores_df[["soc_major", score_column]]
+                .merge(rollup_trends_df[["soc_major", growth_column, start_employment_col]], on="soc_major")
+                .dropna()
             )
+            paired_df = paired_df[paired_df[start_employment_col] > 0]
             if len(paired_df) < MINIMUM_ROLLUP_MAJORS or paired_df[score_column].nunique() < 2 or paired_df[growth_column].nunique() < 2:
                 continue
-            correlation, p_value = stats.pearsonr(paired_df[score_column], paired_df[growth_column])
+            major_fit = weighted_pearson(paired_df[score_column], paired_df[growth_column], paired_df[start_employment_col])
             correlation_rows.append(
                 {
                     "period": period,
                     "score": score_column,
-                    "fit_r": float(correlation),
-                    "fit_p": float(p_value),
-                    "n_units": len(paired_df),
+                    "fit_r": float(major_fit.r),
+                    "fit_r_unweighted": float(major_fit.unweighted_r),
+                    "fit_p": float(major_fit.p),
+                    "n_units": major_fit.n,
                     "era": "ai" if era_validation.is_ai_era(growth_column) else "pre_ai",
                     "is_covid": period in era_validation.COVID_PERIODS,
                     "is_seam": period in SEAM_PERIODS,
                 }
             )
-    return pd.DataFrame(correlation_rows, columns=["period", "score", "fit_r", "fit_p", "n_units", "era", "is_covid", "is_seam"])
+    return pd.DataFrame(
+        correlation_rows, columns=["period", "score", "fit_r", "fit_r_unweighted", "fit_p", "n_units", "era", "is_covid", "is_seam"]
+    )
 
 
 def oews_major_agreement(wage_salary_trends_df: pd.DataFrame, sector_trends_df: pd.DataFrame) -> pd.DataFrame:
@@ -378,6 +411,16 @@ def oews_major_agreement(wage_salary_trends_df: pd.DataFrame, sector_trends_df: 
     renamed_df = wage_salary_trends_df.rename(columns={"soc_major": "cps_group"})
     identity_lookup = {major: major for major in renamed_df["cps_group"]}
     return compare_with_oews(renamed_df, sector_trends_df, identity_lookup).rename(columns={"cps_group": "soc_major"})
+
+
+def oews_start_employment(agreement_df: pd.DataFrame, sector_trends_df: pd.DataFrame) -> pd.Series:
+    """OEWS start-of-period employment for each (period, soc_major) row of an agreement frame — the agreement r's weight."""
+    employment_by_major_df = sector_trends_df.assign(soc_major=sector_trends_df["soc_major"].astype(str)).set_index("soc_major")
+    start_employment = [
+        pd.to_numeric(employment_by_major_df[f"TOT_EMP_{period.split('_')[0]}"], errors="coerce").get(str(soc_major), np.nan)
+        for period, soc_major in zip(agreement_df["period"], agreement_df["soc_major"])
+    ]
+    return pd.Series(start_employment, index=agreement_df.index, dtype=float)
 
 
 def published_ten_group_agreement(rollup_df: pd.DataFrame, published_panel_df: pd.DataFrame) -> pd.DataFrame:
@@ -436,11 +479,17 @@ def run_major_level(panel_df: pd.DataFrame, bridge_weights_df: pd.DataFrame, out
 
     if os.path.exists(SECTOR_TRENDS_PATH):
         wage_salary_trends_df = build_rollup_trends(rollup_to_majors(panel_df, bridge_weights_df, "wage_salary"))
-        agreement_df = oews_major_agreement(wage_salary_trends_df, pd.read_csv(SECTOR_TRENDS_PATH, dtype={"soc_major": str}))
+        sector_trends_df = pd.read_csv(SECTOR_TRENDS_PATH, dtype={"soc_major": str})
+        agreement_df = oews_major_agreement(wage_salary_trends_df, sector_trends_df)
         _write(agreement_df, MAJOR_OEWS_AGREEMENT_OUTPUT_PATH)
         if len(agreement_df) > 2:
-            agreement_r = stats.pearsonr(agreement_df["cps_growth"], agreement_df["oews_growth"])[0]
-            print(f"  Rollup vs OEWS sector growth (wage and salary): r = {agreement_r:+.3f}, n = {len(agreement_df)}")
+            agreement_fit = weighted_pearson(
+                agreement_df["cps_growth"], agreement_df["oews_growth"], oews_start_employment(agreement_df, sector_trends_df)
+            )
+            print(
+                f"  Rollup vs OEWS sector growth (wage and salary): OEWS-employment-weighted r = {agreement_fit.r:+.3f} "
+                f"(unweighted r = {agreement_fit.unweighted_r:+.3f}), n = {agreement_fit.n}"
+            )
             print("  Reported, never reconciled (Phase 1 D3).")
     _write(published_ten_group_agreement(rollup_df, pd.read_csv(PUBLISHED_TEN_GROUP_PANEL_PATH)), PUBLISHED_AGREEMENT_OUTPUT_PATH)
     return era_df

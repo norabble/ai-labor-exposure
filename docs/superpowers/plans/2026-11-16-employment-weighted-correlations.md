@@ -95,11 +95,11 @@
 - Consumes: Task 1.
 - Produces: `_correlations(clean_df, growth_col)` keeps its 4-tuple return, now weighted by `clean_df[start_employment_column(growth_col)]`. Harmonized-unit correlations weight by the harmonized table's own `TOT_EMP_<start>`.
 
-- [ ] **Step 1:** Update `tests/test_validation.py` expectations near lines 122–123 to the weighted value; add `test_correlations_weight_by_start_employment` (a large occupation that follows the trend plus small ones that oppose it flips the sign relative to `stats.pearsonr`).
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Replace the calls. `sns.regplot` lines on these charts become the weighted line from `weighted_linear_fit` (Global Constraints).
-- [ ] **Step 4:** `pytest tests/test_validation.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update `tests/test_validation.py` expectations near lines 122–123 to the weighted value; add `test_correlations_weight_by_start_employment` (a large occupation that follows the trend plus small ones that oppose it flips the sign relative to `stats.pearsonr`).
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Replace the calls. `sns.regplot` lines on these charts become the weighted line from `weighted_linear_fit` (Global Constraints).
+- [x] **Step 4:** `pytest tests/test_validation.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 4: Era validation (sector, harmonized unit, CPS ten-group, A-19)
 
@@ -196,3 +196,5 @@
 - **Task 2 — when a sector-level site raises.** The plan said a site raises when it "matches weights for fewer sectors than it has scores". Implemented narrower: `sector_start_employment` raises when the growth table lacks the `TOT_EMP_<start>` column, or matches *no* requested sector (the string-versus-integer case). A sector whose growth is missing for one year is still dropped, as before, because that is ordinary for early years. Sectors with growth but no employment are dropped by the existing `dropna`.
 - **Task 2 — wage-censoring sensitivity done whole.** Both the sector and the occupation branch of `compute_wage_censoring_sensitivity` were weighted here rather than splitting the function across Tasks 2 and 3. Every scenario is a variant of composite wage growth, so all are weighted by `TOT_EMP_2022` where the frame carries it; `wage_censoring_sensitivity.csv` gains `r_unweighted`.
 - **Task 2 Step 1 — test name.** `test_equilibration_sensitivity_reports_unweighted_column` was not written as a separate test; the `sector_r_unweighted` assertion lives in `test_zero_multiplier_is_pure_displacement`.
+- **Task 3 — fit lines lose their confidence band.** The occupation scatter grids drew the all-occupations line with `sns.regplot`, which shades a bootstrap confidence band around an unweighted fit. The weighted line is drawn with `weighted_linear_fit` and has no band; a band for the weighted fit was not built.
+- **Task 3 — a frame without the start-year column raises.** `period_employment_weights` raises `ValueError` rather than falling back to the latest employment column. To make that hold, `dynamic_validation_df` now carries every `TOT_EMP_<year>` column, and the harmonized-unit frame carries the harmonized table's own.

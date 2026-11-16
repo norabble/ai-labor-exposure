@@ -21,6 +21,7 @@ import pytest
 import scipy.stats as stats
 
 from validate_bls import _clean, _compute_shift_share_residuals, _correlations, _label
+from weighted_stats import weighted_pearson
 
 
 class TestLabel:
@@ -109,30 +110,60 @@ class TestClean:
 
 
 class TestCorrelations:
-    def test_both_correlations_match_scipy_on_the_same_columns(self):
+    def test_equal_employment_matches_scipy_on_the_same_columns(self):
         frame = pd.DataFrame(
             {
                 "occupation_exposure": [0.01, 0.02, 0.03, 0.04, 0.05],
                 "eloundou_exposure_mid": [0.5, 0.3, 0.4, 0.2, 0.1],
-                "emp_growth_22_23": [0.02, 0.01, 0.00, -0.01, -0.02],
+                "emp_growth_2022_2023": [0.02, 0.01, 0.00, -0.01, -0.02],
+                "TOT_EMP_2022": [1000.0] * 5,
             }
         )
-        r_impact, p_impact, r_eloundou, p_eloundou = _correlations(frame, "emp_growth_22_23")
+        r_impact, p_impact, r_eloundou, p_eloundou = _correlations(frame, "emp_growth_2022_2023")
 
-        expected_impact = stats.pearsonr(frame["occupation_exposure"], frame["emp_growth_22_23"])
-        expected_eloundou = stats.pearsonr(frame["eloundou_exposure_mid"], frame["emp_growth_22_23"])
+        expected_impact = stats.pearsonr(frame["occupation_exposure"], frame["emp_growth_2022_2023"])
+        expected_eloundou = stats.pearsonr(frame["eloundou_exposure_mid"], frame["emp_growth_2022_2023"])
         assert (r_impact, p_impact) == pytest.approx(tuple(expected_impact))
         assert (r_eloundou, p_eloundou) == pytest.approx(tuple(expected_eloundou))
+
+    def test_correlations_weight_by_start_employment(self):
+        """One large occupation following the trend outweighs small ones opposing it."""
+        frame = pd.DataFrame(
+            {
+                "occupation_exposure": [0.00, 0.01, 0.02, 0.03, 0.10],
+                "eloundou_exposure_mid": [0.00, 0.01, 0.02, 0.03, 0.10],
+                "emp_growth_2022_2023": [0.00, 0.01, 0.02, 0.03, -0.20],
+                "TOT_EMP_2022": [10.0, 10.0, 10.0, 10.0, 1_000_000.0],
+                "TOT_EMP_2023": [1_000_000.0, 10.0, 10.0, 10.0, 10.0],
+            }
+        )
+        r_impact, _, _, _ = _correlations(frame, "emp_growth_2022_2023")
+        unweighted_r = stats.pearsonr(frame["occupation_exposure"], frame["emp_growth_2022_2023"])[0]
+        expected = weighted_pearson(frame["occupation_exposure"], frame["emp_growth_2022_2023"], frame["TOT_EMP_2022"])
+        assert r_impact == pytest.approx(expected.r)
+        assert abs(r_impact - unweighted_r) > 0.01
+
+    def test_missing_start_employment_column_raises(self):
+        frame = pd.DataFrame(
+            {
+                "occupation_exposure": [0.01, 0.02, 0.03],
+                "eloundou_exposure_mid": [0.01, 0.02, 0.03],
+                "emp_growth_2022_2023": [0.03, 0.02, 0.01],
+            }
+        )
+        with pytest.raises(ValueError, match="TOT_EMP_2022"):
+            _correlations(frame, "emp_growth_2022_2023")
 
     def test_a_perfect_inverse_relationship_returns_minus_one(self):
         frame = pd.DataFrame(
             {
                 "occupation_exposure": [0.01, 0.02, 0.03],
                 "eloundou_exposure_mid": [0.01, 0.02, 0.03],
-                "emp_growth_22_23": [0.03, 0.02, 0.01],
+                "emp_growth_2022_2023": [0.03, 0.02, 0.01],
+                "TOT_EMP_2022": [5.0, 7.0, 9.0],
             }
         )
-        r_impact, _, _, _ = _correlations(frame, "emp_growth_22_23")
+        r_impact, _, _, _ = _correlations(frame, "emp_growth_2022_2023")
         assert r_impact == pytest.approx(-1.0)
 
 

@@ -72,7 +72,7 @@ from synthesize_dynamic import (
     sector_start_employment,
 )
 from synthesize_impacts import attach_dominant_demand
-from weighted_stats import start_employment_column, weighted_pearson
+from weighted_stats import start_employment_column, weighted_linear_fit, weighted_pearson
 
 
 def _label(period: str) -> str:
@@ -108,11 +108,34 @@ def _clean(merged_df: pd.DataFrame, growth_col: str, is_composite: bool, score_c
     return clean_df
 
 
+def period_employment_weights(frame_df: pd.DataFrame, growth_col: str) -> pd.Series:
+    """Start-of-period employment for each row of a frame: the weight for that growth column's correlation.
+
+    Raises rather than falling back to an unweighted result when the frame does
+    not carry the period's start-year employment column.
+    """
+    employment_column = start_employment_column(growth_col)
+    if employment_column not in frame_df.columns:
+        raise ValueError(f"Cannot weight {growth_col}: the frame has no {employment_column} column")
+    return pd.to_numeric(frame_df[employment_column], errors="coerce")
+
+
 def _correlations(clean_df: pd.DataFrame, growth_col: str) -> tuple[float, float, float, float]:
-    """Return (r_impact, p_impact, r_eloundou, p_eloundou) for a growth column."""
-    r_impact, p_impact = stats.pearsonr(clean_df["occupation_exposure"], clean_df[growth_col])
-    r_eloundou, p_eloundou = stats.pearsonr(clean_df["eloundou_exposure_mid"], clean_df[growth_col])
-    return r_impact, p_impact, r_eloundou, p_eloundou
+    """Return employment-weighted (r_impact, p_impact, r_eloundou, p_eloundou) for a growth column."""
+    employment_weights = period_employment_weights(clean_df, growth_col)
+    impact = weighted_pearson(clean_df["occupation_exposure"], clean_df[growth_col], employment_weights)
+    eloundou = weighted_pearson(clean_df["eloundou_exposure_mid"], clean_df[growth_col], employment_weights)
+    return impact.r, impact.p, eloundou.r, eloundou.p
+
+
+def _draw_weighted_fit_line(ax, score_values: pd.Series, growth_values: pd.Series, employment_weights: pd.Series, color: str) -> None:
+    """Draw the employment-weighted least-squares line, so the line matches the weighted r in the title."""
+    try:
+        fit = weighted_linear_fit(score_values, growth_values, employment_weights)
+    except ValueError:
+        return
+    score_range = np.array([np.nanmin(score_values), np.nanmax(score_values)], dtype=float)
+    ax.plot(score_range, fit.intercept + fit.slope * score_range, color=color, linewidth=1.5)
 
 
 def _compute_shift_share_residuals(df: pd.DataFrame, growth_col: str, emp_weight_col: str, soc_major_col: str) -> pd.Series:
@@ -158,9 +181,11 @@ def _make_subplot_figure(
         is_composite = period == "composite"
         clean_df = _clean(merged_df, growth_col, is_composite, score_col=score_col)
 
-        r_impact, p_impact = stats.pearsonr(clean_df[score_col], clean_df[growth_col])
+        employment_weights = period_employment_weights(clean_df, growth_col)
+        period_correlation = weighted_pearson(clean_df[score_col], clean_df[growth_col], employment_weights)
+        r_impact, p_impact = period_correlation.r, period_correlation.p
 
-        # Colored scatter by demand type, then regression lines overlaid
+        # Colored scatter by demand type, then employment-weighted fit lines overlaid
         sns.scatterplot(
             data=clean_df,
             x=score_col,
@@ -172,29 +197,20 @@ def _make_subplot_figure(
             legend=(ax is last_ax),
             ax=ax,
         )
-        sns.regplot(
-            data=clean_df,
-            x=score_col,
-            y=growth_col,
-            scatter=False,
-            line_kws={"color": "steelblue", "linewidth": 1.5},
-            ax=ax,
-        )
+        _draw_weighted_fit_line(ax, clean_df[score_col], clean_df[growth_col], employment_weights, "steelblue")
         for demand_type, color in DEMAND_PALETTE.items():
-            subset_df = clean_df[clean_df["dominant_demand"] == demand_type]
-            if len(subset_df) < 3:
+            in_demand_type = clean_df["dominant_demand"] == demand_type
+            if in_demand_type.sum() < 3:
                 continue
-            sns.regplot(
-                data=subset_df,
-                x=score_col,
-                y=growth_col,
-                scatter=False,
-                ci=None,
-                line_kws={"color": color, "linewidth": 1.5},
-                ax=ax,
+            _draw_weighted_fit_line(
+                ax,
+                clean_df.loc[in_demand_type, score_col],
+                clean_df.loc[in_demand_type, growth_col],
+                employment_weights[in_demand_type],
+                color,
             )
 
-        ax.set_title(f"{_label(period)}\nr={r_impact:.3f} (p={p_impact:.3f})", fontsize=11)
+        ax.set_title(f"{_label(period)}\nemployment-weighted r={r_impact:.3f} (p={p_impact:.3f})", fontsize=11)
         ax.set_xlabel(xlabel, fontsize=10)
         ax.set_ylabel(ylabel if subplot_idx % ncols == 0 else "", fontsize=10)
         ax.axhline(0, color="grey", linestyle="--", linewidth=0.8)
@@ -721,7 +737,10 @@ def plot_model_signal_over_time_occupation(
         ]
         unit_scores_df = build_unit_scores(base_df, unit_membership_df, latest_emp_col, score_cols_present)
         growth_cols_present = [column for column in harmonized_trends_df.columns if "emp_growth_" in column]
-        base_df = unit_scores_df.merge(harmonized_trends_df[["unit_id"] + growth_cols_present], on="unit_id", how="inner")
+        unit_employment_cols = [column for column in harmonized_trends_df.columns if column.startswith("TOT_EMP_")]
+        base_df = unit_scores_df.merge(
+            harmonized_trends_df[["unit_id"] + growth_cols_present + unit_employment_cols], on="unit_id", how="inner"
+        )
         hist_yoy = sorted(
             [c for c in base_df.columns if c.startswith("hist_emp_growth_") and "_pre_ai" not in c],
             key=_sort_period,
@@ -735,12 +754,13 @@ def plot_model_signal_over_time_occupation(
             return
 
     def _occupation_r(emp_col: str, score_col: str) -> tuple[float, float, int] | None:
-        """Compute unit- or occupation-level Pearson r for one period and score column."""
-        subset = base_df[[score_col, emp_col]].dropna()
+        """Employment-weighted unit- or occupation-level Pearson r for one period and score column."""
+        subset = base_df[[score_col, emp_col]].assign(employment_weight=period_employment_weights(base_df, emp_col)).dropna()
+        subset = subset[subset["employment_weight"] > 0]
         if len(subset) < 20:
             return None
-        r, p = stats.pearsonr(subset[score_col], subset[emp_col])
-        return r, p, len(subset)
+        period_correlation = weighted_pearson(subset[score_col], subset[emp_col], subset["employment_weight"])
+        return period_correlation.r, period_correlation.p, period_correlation.n
 
     score_configs = [
         ("occupation_exposure", "Rebound-adjusted (−r = correct)", "steelblue", "-o"),
@@ -1482,8 +1502,8 @@ def main():
             ss_clean = merged_validation_df.replace([float("inf"), -float("inf")], pd.NA).dropna(subset=[ss_col, "occupation_exposure"])
             if len(raw_clean) < 10 or len(ss_clean) < 10:
                 continue
-            r_raw, _ = stats.pearsonr(raw_clean["occupation_exposure"], raw_clean[raw_col])
-            r_ss, _ = stats.pearsonr(ss_clean["occupation_exposure"], ss_clean[ss_col])
+            r_raw = weighted_pearson(raw_clean["occupation_exposure"], raw_clean[raw_col], period_employment_weights(raw_clean, raw_col)).r
+            r_ss = weighted_pearson(ss_clean["occupation_exposure"], ss_clean[ss_col], period_employment_weights(ss_clean, ss_col)).r
             print(f"{_label(period):<28} {label:<8} {r_raw:>7.3f} {r_ss:>7.3f} {r_ss - r_raw:>+7.3f}")
 
     # ── Dynamic labor equilibrium model ──────────────────────────────────────
@@ -1498,8 +1518,12 @@ def main():
     # Join growth columns from merged_validation_df so the dynamic model can be
     # validated against the same BLS actuals as the rebound-adjusted model.
     growth_cols = [c for c in merged_validation_df.columns if "growth" in c]
+    # Every period's start-year employment travels with the growth columns: it is the correlation weight.
+    period_employment_cols = [
+        c for c in merged_validation_df.columns if c.startswith("TOT_EMP_") and c not in dynamic_equilibrium_df.columns
+    ]
     dynamic_validation_df = dynamic_equilibrium_df.merge(
-        merged_validation_df[["OCC_CODE"] + growth_cols],
+        merged_validation_df[["OCC_CODE"] + growth_cols + period_employment_cols],
         on="OCC_CODE",
         how="inner",
     )

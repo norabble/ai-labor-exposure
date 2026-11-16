@@ -69,8 +69,10 @@ from synthesize_dynamic import (
     plot_net_change_distribution,
     plot_winners_losers,
     sector_growth_series,
+    sector_start_employment,
 )
 from synthesize_impacts import attach_dominant_demand
+from weighted_stats import start_employment_column, weighted_pearson
 
 
 def _label(period: str) -> str:
@@ -279,16 +281,23 @@ def _make_sector_subplot_figure(
                 }
             )
         sector_agg_df = pd.DataFrame(sector_agg_rows)
+        sector_agg_df["sector_employment"] = sector_agg_df["total_emp"]
         total_growth = sector_growth_series(sector_growth_df, growth_col, pd.Index(sector_agg_df["soc_major"]))
         if total_growth is not None:
             sector_agg_df["sector_growth"] = total_growth.values
-        sector_agg_df = sector_agg_df.dropna(subset=["sector_score", "sector_growth"])
+            sector_agg_df["sector_employment"] = sector_start_employment(
+                sector_growth_df, growth_col, pd.Index(sector_agg_df["soc_major"])
+            ).values
+        sector_agg_df = sector_agg_df.dropna(subset=["sector_score", "sector_growth", "sector_employment"])
 
         if len(sector_agg_df) < 3:
             ax.set_visible(False)
             continue
 
-        sector_r, sector_p = stats.pearsonr(sector_agg_df["sector_score"], sector_agg_df["sector_growth"])
+        sector_correlation = weighted_pearson(
+            sector_agg_df["sector_score"], sector_agg_df["sector_growth"], sector_agg_df["sector_employment"]
+        )
+        sector_r, sector_p = sector_correlation.r, sector_correlation.p
         bubble_size_scale = 1200 / sector_agg_df["total_emp"].max()
         bubble_colors = [DEMAND_PALETTE.get(d, "grey") for d in sector_agg_df["dominant_demand"]]
 
@@ -314,7 +323,7 @@ def _make_sector_subplot_figure(
         ax.axvline(0, color="grey", linestyle="--", linewidth=0.8)
         ax.set_xlabel(xlabel if subplot_idx >= n_periods - ncols else "", fontsize=9)
         ax.set_ylabel(ylabel if subplot_idx % ncols == 0 else "", fontsize=9)
-        ax.set_title(f"{_label(period)}\nr={sector_r:.3f} (p={sector_p:.3f}), n={len(sector_agg_df)}", fontsize=10)
+        ax.set_title(f"{_label(period)}\nweighted r={sector_r:.3f} (p={sector_p:.3f}), n={len(sector_agg_df)}", fontsize=10)
         ax.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
         ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
 
@@ -410,17 +419,19 @@ def plot_model_signal_over_time(
                     "soc_major": soc_grp,
                     "score": (grp[score_col] * w).sum() / w.sum(),
                     "growth": (grp[emp_col] * w).sum() / w.sum(),
+                    "employment": w.sum(),
                 }
             )
         sec = pd.DataFrame(rows)
         total_growth = sector_growth_series(sector_growth_df, emp_col, pd.Index(sec["soc_major"]))
         if total_growth is not None:
             sec["growth"] = total_growth.values
+            sec["employment"] = sector_start_employment(sector_growth_df, emp_col, pd.Index(sec["soc_major"])).values
         sec = sec.dropna()
         if len(sec) < 5:
             return None
-        r, p = stats.pearsonr(sec["score"], sec["growth"])
-        return r, p, len(sec)
+        sector_correlation = weighted_pearson(sec["score"], sec["growth"], sec["employment"])
+        return sector_correlation.r, sector_correlation.p, sector_correlation.n
 
     def _sector_scores(score_col: str) -> pd.DataFrame:
         """Employment-weighted mean model score per SOC major group."""
@@ -1238,33 +1249,39 @@ def analyse_wage_censoring_sensitivity(
     sensitivity_rows = []
     for model_name, (model_df, score_col) in model_frames.items():
         for scenario, growth_col in scenario_columns.items():
+            # Every scenario is a variant of composite wage growth, so all are weighted by
+            # the composite's start-year employment where the frame carries it.
+            composite_start_column = start_employment_column("wage_growth_composite")
+            weight_col = composite_start_column if composite_start_column in model_df.columns else employment_col
             for level in ("occupation", "sector"):
-                usable_df = model_df.dropna(subset=[score_col, growth_col, employment_col])
+                usable_df = model_df.dropna(subset=[score_col, growth_col, employment_col, weight_col])
                 if level == "sector":
                     usable_df = usable_df.assign(soc_group=usable_df[soc_major_col].map(SOC_MAJOR_GROUPS).fillna("Other"))
                     grouped_rows = [
                         {
                             "score": (group_df[score_col] * group_df[employment_col]).sum() / group_df[employment_col].sum(),
                             "growth": (group_df[growth_col] * group_df[employment_col]).sum() / group_df[employment_col].sum(),
+                            "weight": group_df[weight_col].sum(),
                         }
                         for _, group_df in usable_df.groupby("soc_group")
                     ]
                     usable_df = pd.DataFrame(grouped_rows).dropna()
-                    score_values, growth_values = usable_df["score"], usable_df["growth"]
+                    score_values, growth_values, weight_values = usable_df["score"], usable_df["growth"], usable_df["weight"]
                 else:
-                    score_values, growth_values = usable_df[score_col], usable_df[growth_col]
+                    score_values, growth_values, weight_values = usable_df[score_col], usable_df[growth_col], usable_df[weight_col]
 
                 if len(usable_df) < 3:
                     continue
-                pearson_r, pearson_p = stats.pearsonr(score_values, growth_values)
+                scenario_correlation = weighted_pearson(score_values, growth_values, weight_values)
                 sensitivity_rows.append(
                     {
                         "model": model_name,
                         "level": level,
                         "scenario": scenario,
-                        "n": len(usable_df),
-                        "r": round(pearson_r, 4),
-                        "p": round(pearson_p, 4),
+                        "n": scenario_correlation.n,
+                        "r": round(scenario_correlation.r, 4),
+                        "p": round(scenario_correlation.p, 4),
+                        "r_unweighted": round(scenario_correlation.unweighted_r, 4),
                     }
                 )
 
@@ -1565,7 +1582,10 @@ def main():
         print("\n── Sector jackknife (dynamic model, composite employment growth) ──")
         print("  Leave-one-sector-out range of the headline sector-level r:")
         full_sample_n = weakest_row["n_sectors"] + 1
-        print(f"  full sample:  r = {weakest_row['full_sample_r']:+.3f}, p = {weakest_row['full_sample_p']:.3f}, n = {full_sample_n}")
+        print(
+            f"  full sample:  employment-weighted r = {weakest_row['full_sample_r']:+.3f}, p = {weakest_row['full_sample_p']:.3f}, "
+            f"n = {full_sample_n} (unweighted r = {weakest_row['full_sample_r_unweighted']:+.3f})"
+        )
         print(
             f"  weakest:      r = {weakest_row['sector_r']:+.3f}, p = {weakest_row['sector_p']:.3f}  "
             f"dropping {weakest_row['dropped_sector_name']}"
@@ -1993,6 +2013,9 @@ def main():
             total_growth = sector_growth_series(sector_growth_df, growth_col, composite_major_index)
             if total_growth is not None:
                 sector_agg_df[growth_key] = total_growth.values
+        table_employment = sector_start_employment(sector_growth_df, "emp_growth_composite", composite_major_index)
+        if table_employment is not None:
+            sector_agg_df["sector_employment"] = table_employment.values
         sector_agg_df = sector_agg_df.reset_index()
         sector_agg_df = sector_agg_df.merge(
             sector_source_df.groupby("soc_group")[latest_emp_col].sum().rename("total_emp").reset_index(),
@@ -2005,12 +2028,20 @@ def main():
             .sort_values(latest_emp_col, ascending=False)
             .drop_duplicates("soc_group")[["soc_group", "dominant_demand"]]
         )
+        if "sector_employment" not in sector_agg_df.columns:
+            sector_agg_df["sector_employment"] = sector_agg_df["total_emp"]
         sector_agg_df = sector_agg_df.merge(sector_dominant_df, on="soc_group").dropna(
-            subset=["sector_exposure", "emp_growth", "wage_growth"]
+            subset=["sector_exposure", "emp_growth", "wage_growth", "sector_employment"]
         )
 
-        sector_r_emp, sector_p_emp = stats.pearsonr(sector_agg_df["sector_exposure"], sector_agg_df["emp_growth"])
-        sector_r_wage, sector_p_wage = stats.pearsonr(sector_agg_df["sector_exposure"], sector_agg_df["wage_growth"])
+        employment_correlation = weighted_pearson(
+            sector_agg_df["sector_exposure"], sector_agg_df["emp_growth"], sector_agg_df["sector_employment"]
+        )
+        wage_correlation = weighted_pearson(
+            sector_agg_df["sector_exposure"], sector_agg_df["wage_growth"], sector_agg_df["sector_employment"]
+        )
+        sector_r_emp, sector_p_emp = employment_correlation.r, employment_correlation.p
+        sector_r_wage, sector_p_wage = wage_correlation.r, wage_correlation.p
 
         fig, (ax_emp_s, ax_wage_s) = plt.subplots(1, 2, figsize=(16, 8))
         bubble_size_scale = 1500 / sector_agg_df["total_emp"].max()
@@ -2058,8 +2089,11 @@ def main():
         plt.close()
 
         print(f"\n── Sector-Level Validation (n={len(sector_agg_df)}) ──")
-        print(f"Employment: r = {sector_r_emp:.3f}, p = {sector_p_emp:.3f}")
-        print(f"Wage:       r = {sector_r_wage:.3f}, p = {sector_p_wage:.3f}")
+        print(
+            f"Employment: weighted r = {sector_r_emp:.3f}, p = {sector_p_emp:.3f} "
+            f"(unweighted r = {employment_correlation.unweighted_r:.3f})"
+        )
+        print(f"Wage:       weighted r = {sector_r_wage:.3f}, p = {sector_p_wage:.3f} (unweighted r = {wage_correlation.unweighted_r:.3f})")
 
         merged_validation_df["soc_group"] = merged_validation_df["soc_major"].map(SOC_MAJOR_GROUPS).fillna("Other")
         _make_sector_subplot_figure(

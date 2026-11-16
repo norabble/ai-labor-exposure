@@ -79,11 +79,11 @@
 - Consumes: `weighted_pearson`, `start_employment_column` from Task 1.
 - Produces: `synthesize_dynamic._sector_weighted_means` returns an extra `sector_employment` column — the growth table's `TOT_EMP_<start>` for each sector when that table is used, else the summed occupation employment. It raises `ValueError` if the growth table is used and any scored sector has no employment row. `equilibration_sensitivity.csv` and `sector_jackknife.csv` gain `sector_r_unweighted`; the jackknife also gains `full_sample_r_unweighted`.
 
-- [ ] **Step 1:** Update the four `tests/test_pipeline.py` expectations that compare against `stats.pearsonr` (near lines 289, 305, 438, 460) to compare against `weighted_pearson` with the fixture's start-year employment, and add `test_sector_weights_raise_on_unmatched_sector` (growth table indexed by integers, scores by strings → `ValueError`). Add `test_equilibration_sensitivity_reports_unweighted_column`.
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Replace each sector-level `stats.pearsonr` in the two files with `weighted_pearson(…, weights=sector_employment)`; write the `_unweighted` columns; annotate charts with the weighted r.
-- [ ] **Step 4:** `pytest tests/test_pipeline.py tests/test_validation.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update the four `tests/test_pipeline.py` expectations that compare against `stats.pearsonr` (near lines 289, 305, 438, 460) to compare against `weighted_pearson` with the fixture's start-year employment, and add `test_sector_weights_raise_on_unmatched_sector` (growth table indexed by integers, scores by strings → `ValueError`). Add `test_equilibration_sensitivity_reports_unweighted_column`.
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Replace each sector-level `stats.pearsonr` in the two files with `weighted_pearson(…, weights=sector_employment)`; write the `_unweighted` columns; annotate charts with the weighted r.
+- [x] **Step 4:** `pytest tests/test_pipeline.py tests/test_validation.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 3: OEWS occupation-level sites
 
@@ -193,4 +193,6 @@
 
 ## Deviations log
 
-*(none yet)*
+- **Task 2 — when a sector-level site raises.** The plan said a site raises when it "matches weights for fewer sectors than it has scores". Implemented narrower: `sector_start_employment` raises when the growth table lacks the `TOT_EMP_<start>` column, or matches *no* requested sector (the string-versus-integer case). A sector whose growth is missing for one year is still dropped, as before, because that is ordinary for early years. Sectors with growth but no employment are dropped by the existing `dropna`.
+- **Task 2 — wage-censoring sensitivity done whole.** Both the sector and the occupation branch of `compute_wage_censoring_sensitivity` were weighted here rather than splitting the function across Tasks 2 and 3. Every scenario is a variant of composite wage growth, so all are weighted by `TOT_EMP_2022` where the frame carries it; `wage_censoring_sensitivity.csv` gains `r_unweighted`.
+- **Task 2 Step 1 — test name.** `test_equilibration_sensitivity_reports_unweighted_column` was not written as a separate test; the `sector_r_unweighted` assertion lives in `test_zero_multiplier_is_pure_displacement`.

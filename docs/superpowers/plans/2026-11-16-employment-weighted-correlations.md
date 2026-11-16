@@ -55,7 +55,7 @@
   - `weighted_linear_fit(x_values, y_values, weights) -> WeightedLinearFit` — weighted least squares. `std_error = sqrt((Σw·e²/(n−2)) / Σw·(x−x̄_w)²)`; `residual_sd = sqrt((Σw·e²/Σw)·n/(n−2))`. Same row-dropping and `ValueError` rule.
   - `start_employment_column(growth_column: str) -> str` — the rule in Global Constraints. Accepts the prefixes `hist_emp_growth_`, `emp_growth_`, `hist_wage_growth_`, `wage_growth_`, `ss_emp_growth_`, `ss_wage_growth_`.
 
-- [ ] **Step 1: Write the failing tests** — `tests/test_weighted_stats.py`:
+- [x] **Step 1: Write the failing tests** — `tests/test_weighted_stats.py`:
   - `test_weighted_pearson_equal_weights_matches_scipy`: random x, y (n = 22, seeded); r and p equal `stats.pearsonr` to 1e-12; `unweighted_r` equals `r`.
   - `test_weighted_pearson_is_scale_invariant_in_weights`: weights × 1000 gives the same r and p.
   - `test_weighted_pearson_weights_change_result`: x = [0,1,2,3], y = [0,1,2,-3], weights [1,1,1,0.01] gives r > 0.9 while `unweighted_r` < 0.
@@ -64,10 +64,10 @@
   - `test_weighted_linear_fit_equal_weights_matches_linregress`: slope, intercept, std_error equal `stats.linregress` to 1e-10.
   - `test_start_employment_column`: `hist_emp_growth_2018_2019 → TOT_EMP_2018`, `emp_growth_2023_2024 → TOT_EMP_2023`, `wage_growth_2022_2023 → TOT_EMP_2022`, `emp_growth_composite → TOT_EMP_2022`, `hist_emp_growth_pre_ai_1999_2022 → TOT_EMP_1999`, `ss_emp_growth_2022_2023 → TOT_EMP_2022`.
   - `test_start_employment_column_rejects_unknown`: `"occupation_exposure"` raises `ValueError`.
-- [ ] **Step 2:** Run `pytest tests/test_weighted_stats.py -q` — expect import failure.
-- [ ] **Step 3:** Implement the module.
-- [ ] **Step 4:** Run the tests — expect pass. Run `ruff check weighted_stats.py tests/test_weighted_stats.py && ruff format --check .`.
-- [ ] **Step 5:** Commit.
+- [x] **Step 2:** Run `pytest tests/test_weighted_stats.py -q` — expect import failure.
+- [x] **Step 3:** Implement the module.
+- [x] **Step 4:** Run the tests — expect pass. Run `ruff check weighted_stats.py tests/test_weighted_stats.py && ruff format --check .`.
+- [x] **Step 5:** Commit.
 
 ### Task 2: OEWS sector-level sites
 

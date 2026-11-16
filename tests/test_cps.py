@@ -276,6 +276,7 @@ class TestBuildYearOverYearGrowth:
         june_growth_df = build_year_over_year_growth(panel_df, "2025-06", "2026-06").set_index("soc_major")
         august_growth_df = build_year_over_year_growth(panel_df, "2025-08", "2026-08").set_index("soc_major")
         assert june_growth_df.loc["15", "emp_growth_year_over_year"] == pytest.approx(0.5)
+        assert june_growth_df.loc["15", "year_ago_employment"] == pytest.approx(100.0)
         assert august_growth_df.loc["15", "emp_growth_year_over_year"] == pytest.approx(0.25)
 
     def test_drops_groups_missing_from_either_endpoint(self):

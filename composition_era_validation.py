@@ -72,6 +72,7 @@ from chart_manifest import save_figure
 # every existing sector-level chart aggregate identically. Duplicating it would
 # let the two drift and report different numbers for the same quantity.
 from synthesize_dynamic import _sector_weighted_means
+from weighted_stats import start_employment_column, weighted_pearson
 
 COMPOSITION_REPORT_PATH = "data/output/occupation_composition_model_report.csv"
 DYNAMIC_REPORT_PATH = "data/output/occupation_dynamic_model_report.csv"
@@ -118,6 +119,7 @@ OUTPUT_COLUMNS = [
     "era",
     "n_periods",
     "mean_r",
+    "mean_r_unweighted",
     "min_r",
     "max_r",
     "n_significant",
@@ -201,8 +203,12 @@ def sector_correlation(
     growth_col: str,
     employment_col: str,
     sector_growth_df: pd.DataFrame | None,
-) -> tuple[float, float, int] | None:
-    """Sector-level Pearson r between one score and one period's growth, or None if too thin."""
+) -> tuple[float, float, int, float] | None:
+    """Employment-weighted sector-level Pearson r between one score and one period's growth, or None if too thin.
+
+    Returns (r, p, n_sectors, unweighted_r). Sectors are weighted by start-of-period
+    employment from the major-group table when it supplies the growth.
+    """
     subset_df = scored_df[[score_col, growth_col, "soc_major", employment_col]].dropna()
     if len(subset_df) < MINIMUM_OCCUPATIONS:
         return None
@@ -211,8 +217,8 @@ def sector_correlation(
     if len(sector_means_df) < MINIMUM_SECTORS:
         return None
 
-    correlation, p_value = stats.pearsonr(sector_means_df["sector_score"], sector_means_df["sector_growth"])
-    return correlation, p_value, len(sector_means_df)
+    sector_fit = weighted_pearson(sector_means_df["sector_score"], sector_means_df["sector_growth"], sector_means_df["sector_employment"])
+    return sector_fit.r, sector_fit.p, sector_fit.n, sector_fit.unweighted_r
 
 
 def load_harmonized_inputs() -> tuple[pd.DataFrame, pd.DataFrame] | None:
@@ -238,8 +244,12 @@ def occupation_correlation(
     employment_col: str,
     harmonized_trends_df: pd.DataFrame,
     unit_membership_df: pd.DataFrame,
-) -> tuple[float, float, int] | None:
-    """Occupation-level Pearson r on harmonized SOC units, or None if too thin.
+) -> tuple[float, float, int, float] | None:
+    """Employment-weighted occupation-level Pearson r on harmonized SOC units, or None if too thin.
+
+    Returns (r, p, n_units, unweighted_r). Units are weighted by the harmonized
+    table's own start-of-period employment; a period whose start-year employment
+    column is absent returns None.
 
     The unit is the unit of observation, not the OEWS code: scores are the
     employment-weighted mean over a unit's 2022 members, so the same occupation
@@ -252,19 +262,24 @@ def occupation_correlation(
     """
     from validate_bls import build_unit_scores
 
-    if growth_col not in harmonized_trends_df.columns:
+    start_employment_col = start_employment_column(growth_col)
+    if growth_col not in harmonized_trends_df.columns or start_employment_col not in harmonized_trends_df.columns:
         return None
 
     unit_scores_df = build_unit_scores(scored_df, unit_membership_df, employment_col, [score_col])
-    paired_df = unit_scores_df.merge(harmonized_trends_df[["unit_id", growth_col]], on="unit_id", how="inner")
-    paired_df = paired_df[[score_col, growth_col]].dropna()
+    unit_growth_df = harmonized_trends_df[["unit_id", growth_col]].assign(
+        start_employment=pd.to_numeric(harmonized_trends_df[start_employment_col], errors="coerce")
+    )
+    paired_df = unit_scores_df.merge(unit_growth_df, on="unit_id", how="inner")
+    paired_df = paired_df[[score_col, growth_col, "start_employment"]].dropna()
+    paired_df = paired_df[paired_df["start_employment"] > 0]
     if len(paired_df) < MINIMUM_UNITS:
         return None
     if paired_df[score_col].nunique() < 2 or paired_df[growth_col].nunique() < 2:
         return None
 
-    correlation, p_value = stats.pearsonr(paired_df[score_col], paired_df[growth_col])
-    return correlation, p_value, len(paired_df)
+    unit_fit = weighted_pearson(paired_df[score_col], paired_df[growth_col], paired_df["start_employment"])
+    return unit_fit.r, unit_fit.p, unit_fit.n, unit_fit.unweighted_r
 
 
 def build_period_correlations(
@@ -280,12 +295,13 @@ def build_period_correlations(
             result = sector_correlation(scored_df, score_col, growth_col, employment_col, sector_growth_df)
             if result is None:
                 continue
-            correlation, p_value, n_sectors = result
+            correlation, p_value, n_sectors, unweighted_correlation = result
             correlation_rows.append(
                 {
                     "period": period_key(growth_col),
                     "score": score_col,
                     "fit_r": correlation,
+                    "fit_r_unweighted": unweighted_correlation,
                     "fit_p": p_value,
                     "n_units": n_sectors,
                     "era": "ai" if is_ai_era(growth_col) else "pre_ai",
@@ -315,12 +331,13 @@ def build_occupation_period_correlations(
             result = occupation_correlation(scored_df, score_col, growth_col, employment_col, harmonized_trends_df, unit_membership_df)
             if result is None:
                 continue
-            correlation, p_value, n_units = result
+            correlation, p_value, n_units, unweighted_correlation = result
             correlation_rows.append(
                 {
                     "period": period_key(growth_col),
                     "score": score_col,
                     "fit_r": correlation,
+                    "fit_r_unweighted": unweighted_correlation,
                     "fit_p": p_value,
                     "n_units": n_units,
                     "era": "ai" if is_ai_era(growth_col) else "pre_ai",
@@ -352,8 +369,12 @@ def cps_group_correlation(
     growth_col: str,
     employment_col: str,
     cps_trends_df: pd.DataFrame,
-) -> tuple[float, float, int] | None:
-    """Pearson r between a model score and CPS growth across the ten occupation groups.
+) -> tuple[float, float, int, float] | None:
+    """Employment-weighted Pearson r between a model score and CPS growth across the ten occupation groups.
+
+    Returns (r, p, n_groups, unweighted_r). Groups are weighted by CPS start-of-period
+    employment — never the OEWS employment that weights the scores — and a period whose
+    start-year employment column is absent returns None.
 
     Model scores are aggregated to the CPS groups employment-weighted, using the
     same SOC-major lookup the DWS displacement validation uses, so the taxonomy is
@@ -362,7 +383,8 @@ def cps_group_correlation(
     """
     from composition_displacement_validation import soc_major_to_dws_group
 
-    if growth_col not in cps_trends_df.columns:
+    start_employment_col = start_employment_column(growth_col)
+    if growth_col not in cps_trends_df.columns or start_employment_col not in cps_trends_df.columns:
         return None
 
     group_lookup = soc_major_to_dws_group()
@@ -380,15 +402,19 @@ def cps_group_correlation(
     )
     group_scores_df["group_score"] = group_scores_df["weighted_score"] / group_scores_df["group_employment"]
 
-    paired_df = group_scores_df.merge(cps_trends_df[["cps_group", growth_col]], on="cps_group", how="inner")
-    paired_df = paired_df[["group_score", growth_col]].dropna()
+    group_growth_df = cps_trends_df[["cps_group", growth_col]].assign(
+        start_employment=pd.to_numeric(cps_trends_df[start_employment_col], errors="coerce")
+    )
+    paired_df = group_scores_df.merge(group_growth_df, on="cps_group", how="inner")
+    paired_df = paired_df[["group_score", growth_col, "start_employment"]].dropna()
+    paired_df = paired_df[paired_df["start_employment"] > 0]
     if len(paired_df) < MINIMUM_CPS_GROUPS:
         return None
     if paired_df["group_score"].nunique() < 2 or paired_df[growth_col].nunique() < 2:
         return None
 
-    correlation, p_value = stats.pearsonr(paired_df["group_score"], paired_df[growth_col])
-    return correlation, p_value, len(paired_df)
+    group_fit = weighted_pearson(paired_df["group_score"], paired_df[growth_col], paired_df["start_employment"])
+    return group_fit.r, group_fit.p, group_fit.n, group_fit.unweighted_r
 
 
 def build_cps_period_correlations(
@@ -404,12 +430,13 @@ def build_cps_period_correlations(
             result = cps_group_correlation(scored_df, score_col, growth_col, employment_col, cps_trends_df)
             if result is None:
                 continue
-            correlation, p_value, n_groups = result
+            correlation, p_value, n_groups, unweighted_correlation = result
             correlation_rows.append(
                 {
                     "period": period_key(growth_col),
                     "score": score_col,
                     "fit_r": correlation,
+                    "fit_r_unweighted": unweighted_correlation,
                     "fit_p": p_value,
                     "n_units": n_groups,
                     "era": "ai" if is_ai_era(growth_col) else "pre_ai",
@@ -448,6 +475,13 @@ def summarise_eras(period_correlation_df: pd.DataFrame, exclude_covid: bool = Tr
             if era_r.empty:
                 continue
             era_p = score_df.loc[score_df["era"] == era_name, "fit_p"]
+            # The unweighted mean is reported beside the employment-weighted one; frames built
+            # before a level carries it leave the column NaN.
+            mean_r_unweighted = np.nan
+            if "fit_r_unweighted" in score_df.columns:
+                era_unweighted_r = score_df.loc[score_df["era"] == era_name, "fit_r_unweighted"].dropna()
+                if not era_unweighted_r.empty:
+                    mean_r_unweighted = float(np.tanh(np.arctanh(era_unweighted_r).mean()))
             summary_rows.append(
                 {
                     "score": score_col,
@@ -455,6 +489,7 @@ def summarise_eras(period_correlation_df: pd.DataFrame, exclude_covid: bool = Tr
                     "n_periods": len(era_r),
                     # Averaged in z space then transformed back, not averaged in r space.
                     "mean_r": float(np.tanh(np.arctanh(era_r).mean())),
+                    "mean_r_unweighted": mean_r_unweighted,
                     "min_r": float(era_r.min()),
                     "max_r": float(era_r.max()),
                     "n_significant": int((era_p < 0.05).sum()),

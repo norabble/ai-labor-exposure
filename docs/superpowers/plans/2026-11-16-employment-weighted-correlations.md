@@ -111,11 +111,11 @@
 - Consumes: Tasks 1–2.
 - Produces: each of the three correlation functions returns `(r, p, n, unweighted_r)` — a fourth element added. Period-correlation frames gain `fit_r_unweighted`. `summarise_eras` adds `mean_r_unweighted` to its output (Fisher-z mean of `fit_r_unweighted`), written to every `composition_model_era_comparison*.csv`. CPS ten-group weights are `cps_group_trends.csv`'s `TOT_EMP_<start>`; A-19 weights are the panel's `employed_thousands` at the window's start month.
 
-- [ ] **Step 1:** Update existing expectations; add `test_cps_group_correlation_skips_period_without_start_employment` and `test_summarise_eras_reports_unweighted_mean`.
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Implement. Callers that unpack three values are updated in the same commit.
-- [ ] **Step 4:** `pytest tests/test_composition_era_validation.py tests/test_cps.py tests/test_composition_model.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update existing expectations; add `test_cps_group_correlation_skips_period_without_start_employment` and `test_summarise_eras_reports_unweighted_mean`.
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Implement. Callers that unpack three values are updated in the same commit.
+- [x] **Step 4:** `pytest tests/test_composition_era_validation.py tests/test_cps.py tests/test_composition_model.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 5: CPS detailed occupations and the 22-sector rollup
 
@@ -198,3 +198,5 @@
 - **Task 2 Step 1 — test name.** `test_equilibration_sensitivity_reports_unweighted_column` was not written as a separate test; the `sector_r_unweighted` assertion lives in `test_zero_multiplier_is_pure_displacement`.
 - **Task 3 — fit lines lose their confidence band.** The occupation scatter grids drew the all-occupations line with `sns.regplot`, which shades a bootstrap confidence band around an unweighted fit. The weighted line is drawn with `weighted_linear_fit` and has no band; a band for the weighted fit was not built.
 - **Task 3 — a frame without the start-year column raises.** `period_employment_weights` raises `ValueError` rather than falling back to the latest employment column. To make that hold, `dynamic_validation_df` now carries every `TOT_EMP_<year>` column, and the harmonized-unit frame carries the harmonized table's own.
+- **Task 4 — a missing start-year column skips the period at harmonized-unit level too.** The plan named this behaviour only for the CPS ten-group level; `occupation_correlation` follows the same rule, returning `None` when the harmonized table lacks `TOT_EMP_<start>`.
+- **Task 4 — `build_year_over_year_growth` gained a column.** `cps_panel.build_year_over_year_growth` now also returns `year_ago_employment`, because the A-19 year-over-year correlation needs CPS employment at the window's start month and the function previously returned growth alone.

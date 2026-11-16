@@ -51,6 +51,7 @@ from composition_era_validation import (
     unemployment_change_by_period,
 )
 from validate_bls import build_unit_scores
+from weighted_stats import weighted_pearson
 
 
 def _correlation_frame(period_r_pairs, score=COMPOSITION_SCORE_COLUMN, covid_periods=("2019_2020", "2020_2021")):
@@ -136,9 +137,25 @@ class TestSectorCorrelation:
         result = sector_correlation(self._scored_frame(), COMPOSITION_SCORE_COLUMN, "emp_growth_2022_2023", "TOT_EMP_2025", None)
 
         assert result is not None
-        correlation, _, n_sectors = result
+        correlation, _, n_sectors, unweighted_correlation = result
         assert correlation == pytest.approx(1.0)
+        assert unweighted_correlation == pytest.approx(1.0)
         assert n_sectors == 22
+
+    def test_sectors_are_weighted_by_employment(self):
+        """One huge sector off the line moves the weighted r far more than the unweighted one."""
+        scored_df = self._scored_frame()
+        scored_df.loc[0, "emp_growth_2022_2023"] = 5.0
+        scored_df.loc[0, "TOT_EMP_2025"] = 1e9
+
+        correlation, _, _, unweighted_correlation = sector_correlation(
+            scored_df, COMPOSITION_SCORE_COLUMN, "emp_growth_2022_2023", "TOT_EMP_2025", None
+        )
+
+        expected = weighted_pearson(scored_df[COMPOSITION_SCORE_COLUMN], scored_df["emp_growth_2022_2023"], scored_df["TOT_EMP_2025"])
+        assert correlation == pytest.approx(expected.r)
+        assert unweighted_correlation == pytest.approx(expected.unweighted_r)
+        assert abs(correlation - unweighted_correlation) > 0.01
 
     def test_returns_none_when_too_few_occupations(self):
         thin_df = self._scored_frame(n_sectors=4)
@@ -154,6 +171,7 @@ class TestSectorCorrelation:
         assert set(correlation_df["period"]) == {"2020_2021", "2022_2023"}
         assert set(correlation_df["era"]) == {"pre_ai", "ai"}
         assert correlation_df.loc[correlation_df["period"] == "2020_2021", "is_covid"].all()
+        assert correlation_df["fit_r_unweighted"].notna().all()
 
 
 class TestSummariseEras:
@@ -166,6 +184,21 @@ class TestSummariseEras:
         assert set(era_summary_df["era"]) == {"pre_ai", "ai"}
         assert era_summary_df.loc[era_summary_df["era"] == "pre_ai", "n_periods"].iloc[0] == 2
         assert era_summary_df.loc[era_summary_df["era"] == "ai", "n_periods"].iloc[0] == 2
+
+    def test_summarise_eras_reports_unweighted_mean(self):
+        correlation_df = _correlation_frame([("2005_2006", 0.2), ("2006_2007", 0.9), ("2022_2023", 0.1), ("2023_2024", 0.1)])
+        correlation_df["fit_r_unweighted"] = [0.1, 0.3, 0.5, 0.5]
+
+        era_summary_df = summarise_eras(correlation_df)
+        pre_ai_row = era_summary_df[era_summary_df["era"] == "pre_ai"].iloc[0]
+
+        assert pre_ai_row["mean_r_unweighted"] == pytest.approx(np.tanh((np.arctanh(0.1) + np.arctanh(0.3)) / 2))
+        assert era_summary_df.loc[era_summary_df["era"] == "ai", "mean_r_unweighted"].iloc[0] == pytest.approx(0.5)
+
+    def test_unweighted_mean_is_nan_when_the_frame_does_not_carry_it(self):
+        correlation_df = _correlation_frame([("2005_2006", 0.2), ("2006_2007", 0.9), ("2022_2023", 0.1), ("2023_2024", 0.1)])
+
+        assert summarise_eras(correlation_df)["mean_r_unweighted"].isna().all()
 
     def test_mean_is_taken_in_fisher_z_space(self):
         """Averaging raw r understates strong correlations; z-averaging does not."""
@@ -589,7 +622,7 @@ class TestOccupationLevelCorrelation:
 
     @staticmethod
     def _unit_growth_frame(n_units: int, growth_col: str, slope: float) -> pd.DataFrame:
-        return pd.DataFrame([{"unit_id": f"u{i}", growth_col: slope * i / n_units} for i in range(n_units)])
+        return pd.DataFrame([{"unit_id": f"u{i}", growth_col: slope * i / n_units, "TOT_EMP_2022": 1000.0 + i} for i in range(n_units)])
 
     def test_perfectly_correlated_units_give_r_of_one(self):
         n_units = 30
@@ -602,9 +635,27 @@ class TestOccupationLevelCorrelation:
             self._membership_frame(n_units),
         )
         assert result is not None
-        correlation, _, n_reported = result
+        correlation, _, n_reported, unweighted_correlation = result
         assert correlation == pytest.approx(1.0)
+        assert unweighted_correlation == pytest.approx(1.0)
         assert n_reported == n_units
+
+    def test_units_are_weighted_by_the_harmonized_tables_start_employment(self):
+        n_units = 30
+        unit_growth_df = self._unit_growth_frame(n_units, "emp_growth_2022_2023", 1.0)
+        unit_growth_df.loc[0, "emp_growth_2022_2023"] = 9.0
+        unit_growth_df.loc[0, "TOT_EMP_2022"] = 1e9
+        scored_df = self._scored_frame(n_units)
+
+        correlation, _, _, unweighted_correlation = occupation_correlation(
+            scored_df, COMPOSITION_SCORE_COLUMN, "emp_growth_2022_2023", "TOT_EMP_2025", unit_growth_df, self._membership_frame(n_units)
+        )
+
+        expected = weighted_pearson(
+            scored_df[COMPOSITION_SCORE_COLUMN], unit_growth_df["emp_growth_2022_2023"], unit_growth_df["TOT_EMP_2022"]
+        )
+        assert correlation == pytest.approx(expected.r)
+        assert unweighted_correlation == pytest.approx(expected.unweighted_r)
 
     def test_reported_n_counts_units_not_occupations(self):
         """Two occupations mapping to one unit must report n=1 unit, not n=2."""
@@ -680,7 +731,12 @@ class TestCpsGroupCorrelation:
         for _soc_major, group in sorted(soc_major_to_dws_group().items()):
             if group not in groups_in_soc_major_order:
                 groups_in_soc_major_order.append(group)
-        return pd.DataFrame([{"cps_group": group, growth_col: slope * index} for index, group in enumerate(groups_in_soc_major_order)])
+        return pd.DataFrame(
+            [
+                {"cps_group": group, growth_col: slope * index, "TOT_EMP_2022": 1000.0 * (index + 1)}
+                for index, group in enumerate(groups_in_soc_major_order)
+            ]
+        )
 
     def test_positive_relationship_is_recovered(self):
         result = cps_group_correlation(
@@ -691,9 +747,30 @@ class TestCpsGroupCorrelation:
             self._cps_trends("emp_growth_2022_2023", 0.01),
         )
         assert result is not None
-        correlation, _, n_groups = result
+        correlation, _, n_groups, unweighted_correlation = result
         assert correlation > 0.9
+        assert unweighted_correlation > 0.9
         assert n_groups == 10
+
+    def test_groups_are_weighted_by_cps_start_employment(self):
+        cps_trends_df = self._cps_trends("emp_growth_2022_2023", 0.01)
+        cps_trends_df.loc[0, "emp_growth_2022_2023"] = 0.5
+        cps_trends_df.loc[0, "TOT_EMP_2022"] = 1e9
+
+        correlation, _, _, unweighted_correlation = cps_group_correlation(
+            self._scored_frame(), COMPOSITION_SCORE_COLUMN, "emp_growth_2022_2023", "TOT_EMP_2025", cps_trends_df
+        )
+
+        assert abs(correlation - unweighted_correlation) > 0.01
+
+    def test_cps_group_correlation_skips_period_without_start_employment(self):
+        cps_trends_df = self._cps_trends("emp_growth_2022_2023", 0.01).drop(columns=["TOT_EMP_2022"])
+
+        result = cps_group_correlation(
+            self._scored_frame(), COMPOSITION_SCORE_COLUMN, "emp_growth_2022_2023", "TOT_EMP_2025", cps_trends_df
+        )
+
+        assert result is None
 
     def test_missing_growth_column_returns_none(self):
         result = cps_group_correlation(
@@ -740,4 +817,4 @@ class TestCpsLevelPlumbing:
         scored_df = TestCpsGroupCorrelation._scored_frame()
         cps_trends_df = TestCpsGroupCorrelation._cps_trends("emp_growth_2022_2023", 0.01)
         frame = build_cps_period_correlations(scored_df, "TOT_EMP_2025", cps_trends_df, [COMPOSITION_SCORE_COLUMN])
-        assert set(frame.columns) == {"period", "score", "fit_r", "fit_p", "n_units", "era", "is_covid"}
+        assert set(frame.columns) == {"period", "score", "fit_r", "fit_r_unweighted", "fit_p", "n_units", "era", "is_covid"}

@@ -506,8 +506,13 @@ def plot_model_signal_over_time(
                 cps_comparison_df = sector_score_df.merge(cps_growth_df, on="soc_major").dropna()
                 if len(cps_comparison_df) < 5:
                     continue
-                cps_r, cps_p = stats.pearsonr(cps_comparison_df["sector_score"], cps_comparison_df["emp_growth_year_over_year"])
-                cps_results[score_col].append((latest_month, cps_r, cps_p))
+                # Weighted by CPS employment at the window's start month, never by OEWS employment.
+                cps_correlation = weighted_pearson(
+                    cps_comparison_df["sector_score"],
+                    cps_comparison_df["emp_growth_year_over_year"],
+                    cps_comparison_df["year_ago_employment"],
+                )
+                cps_results[score_col].append((latest_month, cps_correlation.r, cps_correlation.p))
     has_cps_panel = any(cps_results[score_col] for score_col in cps_results)
 
     if has_cps_panel:
@@ -1044,23 +1049,35 @@ def _plot_cps_model_vs_actual(
     group_demand_df = exposure_group_df[["soc_major", "group_dominant_demand"]].copy()
     group_demand_df["soc_major"] = group_demand_df["soc_major"].astype(str)
 
-    growth_columns = ["soc_major", "emp_growth_since_anchor"]
+    growth_columns = ["soc_major", "emp_growth_since_anchor", "anchor_employment"]
     if "emp_growth_year_over_year" in cps_growth_df.columns:
-        growth_columns.append("emp_growth_year_over_year")
+        growth_columns += ["emp_growth_year_over_year", "year_ago_employment"]
     comparison_df = group_score_df.merge(cps_growth_df[growth_columns], on="soc_major").merge(group_demand_df, on="soc_major", how="left")
     comparison_df["group_label"] = comparison_df["soc_major"].map(SOC_MAJOR_GROUPS)
 
-    cps_r, cps_p = stats.pearsonr(comparison_df["group_score"], comparison_df["emp_growth_since_anchor"])
+    # Each window is weighted by CPS employment at its own start month.
+    since_anchor_fit = weighted_pearson(
+        comparison_df["group_score"], comparison_df["emp_growth_since_anchor"], comparison_df["anchor_employment"]
+    )
+    cps_r, cps_p = since_anchor_fit.r, since_anchor_fit.p
     year_over_year_correlation = None
+    year_over_year_fit = None
     if "emp_growth_year_over_year" in comparison_df.columns:
-        year_over_year_correlation = stats.pearsonr(comparison_df["group_score"], comparison_df["emp_growth_year_over_year"])
+        year_over_year_fit = weighted_pearson(
+            comparison_df["group_score"], comparison_df["emp_growth_year_over_year"], comparison_df["year_ago_employment"]
+        )
+        year_over_year_correlation = (year_over_year_fit.r, year_over_year_fit.p)
 
     print(f"\n── CPS {output_filename} (Major Group Level, n={len(comparison_df)}) ──")
-    print(f"Since OEWS ({cps_windows.since_anchor_label}): Pearson r = {cps_r:.3f}, p = {cps_p:.4f}")
-    if year_over_year_correlation is not None:
+    print(
+        f"Since OEWS ({cps_windows.since_anchor_label}): employment-weighted Pearson r = {cps_r:.3f}, p = {cps_p:.4f} "
+        f"(unweighted r = {since_anchor_fit.unweighted_r:.3f})"
+    )
+    if year_over_year_fit is not None:
         print(
             f"Year-over-year ({cps_windows.year_over_year_label}): "
-            f"Pearson r = {year_over_year_correlation[0]:.3f}, p = {year_over_year_correlation[1]:.4f}"
+            f"employment-weighted Pearson r = {year_over_year_fit.r:.3f}, p = {year_over_year_fit.p:.4f} "
+            f"(unweighted r = {year_over_year_fit.unweighted_r:.3f})"
         )
 
     dot_colors = [DEMAND_PALETTE.get(d, "grey") for d in comparison_df["group_dominant_demand"]]
@@ -1084,13 +1101,12 @@ def _plot_cps_model_vs_actual(
             fontsize=7.5,
             alpha=0.9,
         )
-    sns.regplot(
-        data=comparison_df,
-        x="group_score",
-        y="emp_growth_since_anchor",
-        scatter=False,
-        ax=ax_cps_scatter,
-        line_kws={"color": "steelblue", "linewidth": 1.5},
+    _draw_weighted_fit_line(
+        ax_cps_scatter,
+        comparison_df["group_score"],
+        comparison_df["emp_growth_since_anchor"],
+        comparison_df["anchor_employment"],
+        "steelblue",
     )
     ax_cps_scatter.axhline(0, color="grey", linestyle="--", linewidth=0.8)
     ax_cps_scatter.set_xlabel(xlabel, fontsize=10)
@@ -1102,7 +1118,7 @@ def _plot_cps_model_vs_actual(
     )
     ax_cps_scatter.set_title(
         f"Model vs. CPS Employment Growth Since OEWS — Major Group Level\n"
-        f"r = {cps_r:.3f}, p = {cps_p:.3f}, n = {len(comparison_df)} groups{year_over_year_note}\n"
+        f"employment-weighted r = {cps_r:.3f}, p = {cps_p:.3f}, n = {len(comparison_df)} groups{year_over_year_note}\n"
         f"CPS monthly, not BLS OEWS",
         fontsize=11,
     )

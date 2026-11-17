@@ -72,7 +72,7 @@ from synthesize_dynamic import (
     sector_start_employment,
 )
 from synthesize_impacts import attach_dominant_demand
-from weighted_stats import start_employment_column, weighted_linear_fit, weighted_pearson
+from weighted_stats import start_employment_column, weighted_linear_fit, weighted_mean, weighted_pearson
 
 
 def _label(period: str) -> str:
@@ -1461,8 +1461,18 @@ def main():
         composite_df = _clean(merged_validation_df, "emp_growth_composite", is_composite=True)
         composite_df = composite_df.dropna(subset=["wage_growth_composite"])
         print("\n── Dominant Demand Type — Composite Growth ──")
-        demand_stats = composite_df.groupby("dominant_demand").agg(
-            emp_growth=("emp_growth_composite", "mean"), wage_growth=("wage_growth_composite", "mean"), n=("Title", "count")
+        # Employment-weighted by the composite's start year, so each demand type's figure
+        # describes its workers rather than its occupation count.
+        composite_start_col = start_employment_column("emp_growth_composite")
+        demand_stats = composite_df.groupby("dominant_demand").apply(
+            lambda demand_df: pd.Series(
+                {
+                    "emp_growth": weighted_mean(demand_df["emp_growth_composite"], demand_df[composite_start_col]),
+                    "wage_growth": weighted_mean(demand_df["wage_growth_composite"], demand_df[composite_start_col]),
+                    "n": len(demand_df),
+                }
+            ),
+            include_groups=False,
         )
         print(demand_stats.to_string())
 
@@ -1739,11 +1749,17 @@ def main():
             group_name=("soc_major", lambda codes: SOC_MAJOR_GROUPS.get(codes.iloc[0], "Other")),
             total_employment=(latest_emp_col, "sum"),
             employment_share=("employment_share", "sum"),
-            avg_penetration=("mean_penetration", "mean"),
             total_exposure_volume=("exposure_volume", "sum"),
             n_occupations=("Title", "count"),
         )
         .reset_index()
+        .merge(
+            exposure_volume_df.groupby("soc_major")
+            .apply(lambda group_df: weighted_mean(group_df["mean_penetration"], group_df[latest_emp_col]), include_groups=False)
+            .rename("avg_penetration")
+            .reset_index(),
+            on="soc_major",
+        )
         .merge(group_dominant_demand_df, on="soc_major")
         .sort_values("total_exposure_volume", ascending=False)
         .reset_index(drop=True)
@@ -1821,8 +1837,12 @@ def main():
         exposure_volume_df.groupby("dominant_demand")
         .agg(
             total_workers=(latest_emp_col, "sum"),
-            mean_exposure=("occupation_exposure", "mean"),
             n_occupations=("OCC_CODE", "count"),
+        )
+        .join(
+            exposure_volume_df.groupby("dominant_demand")
+            .apply(lambda demand_df: weighted_mean(demand_df["occupation_exposure"], demand_df[latest_emp_col]), include_groups=False)
+            .rename("mean_exposure")
         )
         .reindex(["Bounded", "Unbounded", "Adversarial"])
         .reset_index()

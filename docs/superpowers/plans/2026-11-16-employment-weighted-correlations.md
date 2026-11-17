@@ -168,10 +168,10 @@
 **Files:**
 - Modify: whichever of the pipeline modules the audit finds.
 
-- [ ] **Step 1:** `grep -n "\.mean()\|np\.mean\|\.agg(" *.py` and read every hit that aggregates occupations into a sector, group or unit. List each in the Deviations log as "already weighted", "not an occupation aggregate", or "fixed".
+- [x] **Step 1:** `grep -n "\.mean()\|np\.mean\|\.agg(" *.py` and read every hit that aggregates occupations into a sector, group or unit. List each in the Deviations log as "already weighted", "not an occupation aggregate", or "fixed".
 - [ ] **Step 2:** For each "fixed", add a test in the owning module's test file that a large component dominates a small one.
 - [ ] **Step 3:** `make test && make lint` — expect pass.
-- [ ] **Step 4:** Commit.
+- [x] **Step 4:** Commit.
 
 ### Task 9: Re-run the pipeline and refresh charts
 
@@ -203,3 +203,11 @@
 - **Task 5 — reliability is switched by a flag, and the reliability table reports both.** `reliability_for_units` lives in `cps_detailed_measurement.py` (the plan named `cps_detailed_validation.py`) and takes `weight_by_employment: bool = False` rather than a weights argument; the weight is the panel's own start-year employment, which `growth_frame` now returns as `start_employment`. `cps_detailed_reliability.csv` gains `reliability_unweighted`, and its `reliability` column is now the weighted figure.
 - **Task 5 — OEWS agreement weight.** A small helper, `oews_start_employment`, looks up OEWS `TOT_EMP_<start>` per agreement row; `cps_major_oews_agreement.csv` itself is unchanged.
 - **Task 6 — only the detailed (Dorn-partition) rate measure is weighted.** `composition_displacement_validation.py` computes no Pearson on a rate column (its ten-group test is the share measure, which stays unweighted by design), so that file is unchanged. The rate correlation now also returns `None` when every observed rate is identical, which the weighted correlation cannot evaluate.
+- **Task 8 — audit result (2026-11-17).** Every `.mean()`, `np.mean`, `"mean"` aggregation and `.agg(` in the pipeline modules was read.
+  - *Fixed (occupations averaged into a group with a plain mean):* `validate_bls.py`'s "Dominant Demand Type — Composite Growth" table (now weighted by `TOT_EMP_2022`); `avg_penetration` in `exposure_volume_by_group.csv` and `mean_exposure` in `employment_by_demand_type.csv` (both now weighted by latest employment). All three use the new `weighted_stats.weighted_mean`.
+  - *Cannot be weighted:* the O\*NET-SOC → BLS SOC collapse (`validate_bls.py` `aggregated_exposure_df`, `synthesize_composition.py`, and the bubble chart's `pct_bounded`) averages several O\*NET occupations into one SOC code. No employment exists below the SOC code, so the plain mean stays.
+  - *Already weighted:* every sector, group and unit score aggregation (`_sector_weighted_means`, `_sector_scores`, `build_unit_scores`, `major_scores`, `score_units`, the CPS and DWS group scores, shift-share residuals).
+  - *Not an occupation aggregate:* Fisher-z means across periods, the histogram's mean line in `plot_net_change_distribution`, seasonal factors, reliability noise terms, harmonization diagnostics.
+- **Task 8 Step 2 — no per-site tests.** The three fixed sites are inline in `validate_bls.main` and its reporting function; they are covered by `TestWeightedMean` on the shared helper, not by a test at each site. Step 2 stays unticked.
+- **Task 8 Step 3 — `make test && make lint` replaced.** `uv` cannot write its cache in this sandbox, so the full suite and ruff were run through `.venv/bin` instead; Step 3 stays unticked and the result is recorded under Task 9.
+- **Found during the audit, not changed:** the high-risk concentration bubble chart in `validate_bls.py` collapses O\*NET occupations with `dominant_demand=("dominant_demand", "first")` while averaging `pct_bounded` — the carried-label pattern `CLAUDE.md` warns about. It is outside this plan's scope and is left for a separate fix.

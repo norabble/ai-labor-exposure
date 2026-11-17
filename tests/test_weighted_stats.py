@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from weighted_stats import start_employment_column, weighted_linear_fit, weighted_pearson
+from weighted_stats import start_employment_column, weighted_linear_fit, weighted_mean, weighted_pearson
 
 
 @pytest.fixture
@@ -104,3 +104,17 @@ class TestStartEmploymentColumn:
     def test_start_employment_column_rejects_unknown(self, growth_column):
         with pytest.raises(ValueError, match="growth column"):
             start_employment_column(growth_column)
+
+
+class TestWeightedMean:
+    def test_large_component_dominates(self):
+        assert weighted_mean([0.0, 1.0], [1.0, 999.0]) == pytest.approx(0.999)
+
+    def test_equal_weights_give_the_plain_mean(self):
+        assert weighted_mean([1.0, 2.0, 6.0], [5.0, 5.0, 5.0]) == pytest.approx(3.0)
+
+    def test_unusable_rows_are_dropped(self):
+        assert weighted_mean([1.0, float("nan"), 3.0, 100.0], [1.0, 1.0, 1.0, 0.0]) == pytest.approx(2.0)
+
+    def test_no_usable_rows_gives_nan(self):
+        assert np.isnan(weighted_mean([1.0, 2.0], [0.0, float("nan")]))

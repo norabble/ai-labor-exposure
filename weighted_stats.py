@@ -90,6 +90,20 @@ def _usable_rows(x_values, y_values, weights) -> tuple[np.ndarray, np.ndarray, n
     return x_array[usable], y_array[usable], weight_array[usable]
 
 
+def weighted_mean(values, weights) -> float:
+    """Employment-weighted mean of `values`; rows with a missing value or a non-positive weight are dropped.
+
+    Returns NaN when no row is usable. This is the aggregation every composite built
+    from occupations uses, so a large occupation counts in proportion to its workers.
+    """
+    value_array = np.asarray(values, dtype=float)
+    weight_array = np.asarray(weights, dtype=float)
+    usable = np.isfinite(value_array) & np.isfinite(weight_array) & (weight_array > 0)
+    if not usable.any():
+        return float("nan")
+    return float(np.average(value_array[usable], weights=weight_array[usable]))
+
+
 def _two_sided_p(correlation: float, unit_count: int) -> float:
     """Two-sided p for a correlation over unit_count units, n − 2 degrees of freedom."""
     if abs(correlation) >= 1.0:

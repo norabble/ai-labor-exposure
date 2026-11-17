@@ -142,11 +142,11 @@
 **Interfaces:**
 - Produces: `_rate_correlation` returns `pearson_r` weighted by `employment_by_group`, plus `pearson_r_unweighted`. Spearman unchanged. Share-measure functions untouched.
 
-- [ ] **Step 1:** Update expectations; add `test_rate_correlation_weights_by_group_employment`.
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Implement; add the column to the detailed validation CSV.
-- [ ] **Step 4:** `pytest tests/test_dws_detailed_validation.py tests/test_composition_displacement_validation.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update expectations; add `test_rate_correlation_weights_by_group_employment`.
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Implement; add the column to the detailed validation CSV.
+- [x] **Step 4:** `pytest tests/test_dws_detailed_validation.py tests/test_composition_displacement_validation.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 7: Forecast Stage 1
 
@@ -202,3 +202,4 @@
 - **Task 4 — `build_year_over_year_growth` gained a column.** `cps_panel.build_year_over_year_growth` now also returns `year_ago_employment`, because the A-19 year-over-year correlation needs CPS employment at the window's start month and the function previously returned growth alone.
 - **Task 5 — reliability is switched by a flag, and the reliability table reports both.** `reliability_for_units` lives in `cps_detailed_measurement.py` (the plan named `cps_detailed_validation.py`) and takes `weight_by_employment: bool = False` rather than a weights argument; the weight is the panel's own start-year employment, which `growth_frame` now returns as `start_employment`. `cps_detailed_reliability.csv` gains `reliability_unweighted`, and its `reliability` column is now the weighted figure.
 - **Task 5 — OEWS agreement weight.** A small helper, `oews_start_employment`, looks up OEWS `TOT_EMP_<start>` per agreement row; `cps_major_oews_agreement.csv` itself is unchanged.
+- **Task 6 — only the detailed (Dorn-partition) rate measure is weighted.** `composition_displacement_validation.py` computes no Pearson on a rate column (its ten-group test is the share measure, which stays unweighted by design), so that file is unchanged. The rate correlation now also returns `None` when every observed rate is identical, which the weighted correlation cannot evaluate.

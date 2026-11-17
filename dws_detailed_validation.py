@@ -57,6 +57,7 @@ from dws_detailed_panel import SEED_PATH as DWS_SEED_PATH
 from dws_detailed_panel import nonresponse_share_by_survey
 from occ1990dd_reference import load_occ1990dd_groups
 from occ1990dd_soc_bridge import g4_passed
+from weighted_stats import weighted_pearson
 
 OUTPUT_PATH = "data/output/composition_model_displacement_validation_detailed.csv"
 OUTPUT_COLUMNS = [
@@ -65,6 +66,7 @@ OUTPUT_COLUMNS = [
     "tenure_class",
     "measure",
     "pearson_r",
+    "pearson_r_unweighted",
     "pearson_p",
     "spearman_r",
     "spearman_p",
@@ -148,15 +150,26 @@ def _rate_correlation(
     observed_df: pd.DataFrame, predicted_df: pd.DataFrame, employment_by_group: pd.Series, nonresponse_share: float = float("nan")
 ) -> dict[str, float] | None:
     merged_df = observed_df.merge(predicted_df[["dorn_group", "predicted_rate"]], on="dorn_group", how="inner")
+    merged_df["group_employment"] = merged_df["dorn_group"].map(employment_by_group)
     merged_df["observed_rate"] = allocate_nonresponse_for_rate(
-        merged_df["displaced_thousands"], merged_df["dorn_group"].map(employment_by_group), nonresponse_share
+        merged_df["displaced_thousands"], merged_df["group_employment"], nonresponse_share
     )
-    merged_df = merged_df.dropna(subset=["observed_rate", "predicted_rate"])
-    if len(merged_df) < MINIMUM_GROUPS or merged_df["predicted_rate"].nunique() < 2:
+    merged_df = merged_df.dropna(subset=["observed_rate", "predicted_rate", "group_employment"])
+    merged_df = merged_df[merged_df["group_employment"] > 0]
+    if len(merged_df) < MINIMUM_GROUPS or merged_df["predicted_rate"].nunique() < 2 or merged_df["observed_rate"].nunique() < 2:
         return None
-    pearson_r, pearson_p = stats.pearsonr(merged_df["predicted_rate"], merged_df["observed_rate"])
+    # A rate is size-free, so each group is weighted by the employment the rate is measured over.
+    # The Spearman rank correlation stays unweighted.
+    rate_fit = weighted_pearson(merged_df["predicted_rate"], merged_df["observed_rate"], merged_df["group_employment"])
     spearman_r, spearman_p = stats.spearmanr(merged_df["predicted_rate"], merged_df["observed_rate"])
-    return {"pearson_r": pearson_r, "pearson_p": pearson_p, "spearman_r": spearman_r, "spearman_p": spearman_p, "n_groups": len(merged_df)}
+    return {
+        "pearson_r": rate_fit.r,
+        "pearson_r_unweighted": rate_fit.unweighted_r,
+        "pearson_p": rate_fit.p,
+        "spearman_r": spearman_r,
+        "spearman_p": spearman_p,
+        "n_groups": rate_fit.n,
+    }
 
 
 def build_detailed_displacement_comparison(
@@ -200,6 +213,7 @@ def build_detailed_displacement_comparison(
                         column: correlations.get(column, float("nan"))
                         for column in (
                             "pearson_r",
+                            "pearson_r_unweighted",
                             "pearson_p",
                             "spearman_r",
                             "spearman_p",
@@ -217,6 +231,7 @@ def build_detailed_displacement_comparison(
                     column: size_benchmark_correlations.get(column, float("nan"))
                     for column in (
                         "pearson_r",
+                        "pearson_r_unweighted",
                         "pearson_p",
                         "spearman_r",
                         "spearman_p",

@@ -1,5 +1,9 @@
 # Composition Model Signal Over Time (1999→2025)
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 `data/output/visualizations/composition_model_signal_over_time.png`, produced by
 `composition_era_validation.py`.
 

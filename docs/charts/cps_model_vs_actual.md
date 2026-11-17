@@ -1,5 +1,9 @@
 # Model vs. CPS Employment Growth — Major Group Level
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 Two charts, same layout, different model scores:
 
 - **`cps_rebound_model_vs_actual.png`** — x-axis: employment-weighted mean `occupation_exposure` (rebound-adjusted, gross ≥ 0; correct sign is **negative**)

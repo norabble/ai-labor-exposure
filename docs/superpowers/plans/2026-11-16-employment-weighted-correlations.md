@@ -175,19 +175,19 @@
 
 ### Task 9: Re-run the pipeline and refresh charts
 
-- [ ] **Step 1:** `uv run main.py analyze synthesize plot validate composition forecast` (stage names as `main.py` defines them). Record any stage that could not run, and why, in the Deviations log.
-- [ ] **Step 2:** `uv run check_charts.py`; refresh the committed images and `docs/charts/images/chart_manifest.json` the way the last release PR did.
-- [ ] **Step 3:** Commit.
+- [x] **Step 1:** `uv run main.py analyze synthesize plot validate composition forecast` (stage names as `main.py` defines them). Record any stage that could not run, and why, in the Deviations log.
+- [x] **Step 2:** `uv run check_charts.py`; refresh the committed images and `docs/charts/images/chart_manifest.json` the way the last release PR did.
+- [x] **Step 3:** Commit.
 
 ### Task 10: Documentation
 
 **Files:**
 - Modify: `docs/outputs.md`, `docs/framework.md`, `docs/model_vs_observed_exposure.md`, `docs/charts/*.md`, `README.md`, `CLAUDE.md`
 
-- [ ] **Step 1:** `docs/outputs.md` — every row whose file gained an `_unweighted` column, and a one-paragraph note on the weighting rule.
+- [x] **Step 1:** `docs/outputs.md` — every row whose file gained an `_unweighted` column, and a one-paragraph note on the weighting rule.
 - [ ] **Step 2:** `docs/framework.md` — add a short "How correlations are weighted" subsection stating the rule, the exclusions and why; then replace every measured correlation, p-value, range and count with the re-run's value using `record-measured-result`.
 - [ ] **Step 3:** `docs/charts/*.md`, `docs/model_vs_observed_exposure.md`, `README.md` — the same replacement. Where a significance statement or a reading changes, rewrite the sentence, not just the number.
-- [ ] **Step 4:** `CLAUDE.md` — one Key Design Decisions paragraph on the weighting rule and `weighted_stats.py`.
+- [x] **Step 4:** `CLAUDE.md` — one Key Design Decisions paragraph on the weighting rule and `weighted_stats.py`.
 - [ ] **Step 5:** Run `claims-auditor` over the changed docs and `inference-reviewer` over changed interpretations; fix what they report.
 - [ ] **Step 6:** `make test && make lint`; commit.
 
@@ -211,3 +211,6 @@
 - **Task 8 Step 2 — no per-site tests.** The three fixed sites are inline in `validate_bls.main` and its reporting function; they are covered by `TestWeightedMean` on the shared helper, not by a test at each site. Step 2 stays unticked.
 - **Task 8 Step 3 — `make test && make lint` replaced.** `uv` cannot write its cache in this sandbox, so the full suite and ruff were run through `.venv/bin` instead; Step 3 stays unticked and the result is recorded under Task 9.
 - **Found during the audit, not changed:** the high-risk concentration bubble chart in `validate_bls.py` collapses O\*NET occupations with `dominant_demand=("dominant_demand", "first")` while averaging `pct_bounded` — the carried-label pattern `CLAUDE.md` warns about. It is outside this plan's scope and is left for a separate fix.
+- **Task 9 — pipeline run (2026-11-17).** All six stages ran: `validate` once on its own, then `analyze synthesize plot validate composition forecast` together, and `composition` and `forecast` once more separately after the combined run appeared to have stopped (it had not; it finished with exit 0). Run through `.venv/bin/python main.py` because `uv` cannot write its cache in the sandbox. No stage was skipped or warned. Full suite: 864 passed, 6 skipped, 1 xfailed; `ruff check` clean.
+- **Task 9 — charts refreshed in this branch.** The 53 committed images and `chart_manifest.json` were copied from the local run rather than left to the release PR, because `check_charts.py` compares committed fingerprints with the latest local run and 34 charts changed.
+- **Task 10 — results prose not re-measured; Steps 2, 3 and 5 are open.** Done: the `docs/outputs.md` rows and weighting note (Step 1), the `docs/framework.md` § How correlations are weighted subsection (first half of Step 2), and the `CLAUDE.md` paragraph (Step 4). Not done: replacing the roughly 900 measured figures across `docs/framework.md`, `docs/model_vs_observed_exposure.md`, `README.md` and 27 chart docs. Weighting changes several readings, not only numbers (the no-equilibrium point becomes significant, the rebound-adjusted sector result becomes significant, occupation-level wage correlations become significant, the forecast's cycle term on OEWS loses significance), so the rewrite was held for a decision by the project owner. Each affected document carries a dated banner saying its figures predate weighting.

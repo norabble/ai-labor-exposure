@@ -1,5 +1,9 @@
 # Composition Projection: Raw vs Seasonally Adjusted CPS Start
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 **File:** `forecast_cps_start_basis.png`
 
 ![CPS projection from a raw and a seasonally adjusted start](images/forecast_cps_start_basis.png)

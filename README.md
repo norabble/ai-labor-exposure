@@ -19,6 +19,10 @@
 
 ## Key Findings
 
+> **The measured figures in this document predate employment weighting.** Charts and output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [docs/framework.md](docs/framework.md) § How correlations are weighted.
+
 The pipeline produces two model outputs and tests both against BLS employment and
 wage data (2022–2025). What the demand-type lens buys you:
 

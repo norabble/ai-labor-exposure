@@ -50,6 +50,7 @@ from btos_adoption import AdoptionFit, accepted_fits, annual_mean_adoption, run_
 from composition_era_validation import COVID_PERIODS, unemployment_change_by_period
 from cps_detailed_panel import SEED_PATH as CPS_DETAILED_PANEL_PATH
 from cps_panel import seasonal_factors
+from weighted_stats import weighted_linear_fit
 
 DYNAMIC_REPORT_PATH = "data/output/occupation_dynamic_model_report.csv"
 OEWS_SECTOR_TRENDS_PATH = "data/output/bls_sector_trends.csv"
@@ -89,6 +90,7 @@ PERIOD_SLOPE_COLUMNS = [
     "start_year",
     "end_year",
     "slope",
+    "slope_unweighted",
     "std_error",
     "residual_sd",
     "n_sectors",
@@ -141,7 +143,12 @@ def align_sectors(panel_df: pd.DataFrame, scores: pd.Series) -> pd.Series:
 
 
 def estimate_period_slopes(panel_df: pd.DataFrame, scores: pd.Series, instrument: str, excluded_periods: dict[str, str]) -> pd.DataFrame:
-    """Stage 1: OLS slope of relative share growth on score for every consecutive year pair."""
+    """Stage 1: employment-weighted slope of relative share growth on score for every consecutive year pair.
+
+    Each sector is weighted by its own start-year employment in the panel, so the slope
+    describes the typical worker's sector rather than the typical sector. `slope_unweighted`
+    keeps the ordinary least-squares slope beside it.
+    """
     aligned_scores = align_sectors(panel_df, scores)
     years = sorted(panel_df.columns)
     slope_rows = []
@@ -156,8 +163,7 @@ def estimate_period_slopes(panel_df: pd.DataFrame, scores: pd.Series, instrument
         total_growth = pair_df[end_year].sum() / pair_df[start_year].sum() - 1.0
         relative_growth = sector_growth - total_growth
         period_scores = aligned_scores[pair_df.index]
-        regression = stats.linregress(period_scores, relative_growth)
-        residuals = relative_growth - (regression.intercept + regression.slope * period_scores)
+        regression = weighted_linear_fit(period_scores, relative_growth, pair_df[start_year])
         slope_rows.append(
             {
                 "instrument": instrument,
@@ -165,8 +171,9 @@ def estimate_period_slopes(panel_df: pd.DataFrame, scores: pd.Series, instrument
                 "start_year": start_year,
                 "end_year": end_year,
                 "slope": regression.slope,
-                "std_error": regression.stderr,
-                "residual_sd": float(np.std(residuals, ddof=2)),
+                "slope_unweighted": regression.unweighted_slope,
+                "std_error": regression.std_error,
+                "residual_sd": regression.residual_sd,
                 "n_sectors": len(pair_df),
                 "is_covid": period in COVID_PERIODS,
                 "excluded_reason": excluded_periods.get(period, ""),

@@ -42,6 +42,7 @@ from forecast_composition import (
     stage2_input,
     step_shares,
 )
+from weighted_stats import weighted_linear_fit
 
 SECTORS = [f"{code:02d}" for code in range(11, 55, 2)]  # 22 two-digit codes
 
@@ -112,6 +113,23 @@ class TestPeriodSlopes:
         assert by_period["2001_2002"] == pytest.approx(0.05, abs=1e-9)
         assert by_period["2003_2004"] == pytest.approx(-0.03, abs=1e-9)
         assert by_period["2000_2001"] == pytest.approx(0.0, abs=1e-9)
+
+    def test_period_slopes_weight_by_start_employment(self, scores):
+        """A sector far off the line counts in proportion to its start-year employment."""
+        panel_df = synthetic_panel({2001: 0.05}, scores, years=range(2000, 2002))
+        off_line_sector = panel_df.index[0]
+        panel_df.loc[off_line_sector, 2000] *= 1000.0
+        panel_df.loc[off_line_sector, 2001] = panel_df.loc[off_line_sector, 2000] * 1.5
+        row = estimate_period_slopes(panel_df, scores, "oews", {}).iloc[0]
+
+        sector_growth = panel_df[2001] / panel_df[2000] - 1.0
+        relative_growth = sector_growth - (panel_df[2001].sum() / panel_df[2000].sum() - 1.0)
+        expected = weighted_linear_fit(scores[panel_df.index], relative_growth, panel_df[2000])
+        assert row["slope"] == pytest.approx(expected.slope)
+        assert row["std_error"] == pytest.approx(expected.std_error)
+        assert row["residual_sd"] == pytest.approx(expected.residual_sd)
+        assert row["slope_unweighted"] == pytest.approx(expected.unweighted_slope)
+        assert abs(row["slope"] - row["slope_unweighted"]) > 1e-3
 
     def test_excluded_and_covid_periods_are_flagged_not_dropped(self, scores):
         panel_df = synthetic_panel({}, scores, years=range(2018, 2022))

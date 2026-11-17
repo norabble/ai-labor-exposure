@@ -157,11 +157,11 @@
 **Interfaces:**
 - Produces: `slope`, `std_error`, `residual_sd` from `weighted_linear_fit` with weights `panel_df[start_year]`; new column `slope_unweighted`. Stage 2 onward is unchanged code reading the new values.
 
-- [ ] **Step 1:** Update expectations; add `test_period_slopes_weight_by_start_employment`.
-- [ ] **Step 2:** Run — expect failures.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** `pytest tests/test_forecast_composition.py tests/test_forecast_charts.py -q` — expect pass.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Update expectations; add `test_period_slopes_weight_by_start_employment`.
+- [x] **Step 2:** Run — expect failures.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** `pytest tests/test_forecast_composition.py tests/test_forecast_charts.py -q` — expect pass.
+- [x] **Step 5:** Commit.
 
 ### Task 8: Composite audit
 

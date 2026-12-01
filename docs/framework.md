@@ -4,10 +4,6 @@ This document defines the terminology and model assumptions for the AI labor
 exposure analysis. It is the authoritative reference for how key terms are used
 across the codebase, documentation, and outputs.
 
-> **The measured figures in this document predate employment weighting.** Charts and output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See § How correlations are weighted below.
-
 ## Project Goal
 
 This project produces two complementary model outputs:
@@ -34,10 +30,11 @@ Both models are tested against BLS employment data as ongoing confidence
 checks. A null result at the occupation level is expected and not damaging —
 the effects of AI on labor markets may not yet be detectable in annual
 occupation-level data. The dynamic model does show a significant sector-level
-employment signal (r = +0.53 and +0.48, p < 0.05, in 2023→24 and 2024→25), which
-constitutes evidence that the sector-level demand-type composition is tracking
-something real. That signal rests heavily on one sector — see [Leave-one-sector-out
-jackknife](#leave-one-sector-out-jackknife).
+employment signal (employment-weighted r = +0.604, +0.681 and +0.691, each
+p ≤ 0.003, in 2022→23, 2023→24 and 2024→25; n = 22 sectors, measured
+2026-12-01), which constitutes evidence that the sector-level demand-type
+composition is tracking something real. That signal rests heavily on one
+sector — see [Leave-one-sector-out jackknife](#leave-one-sector-out-jackknife).
 
 ## Exposure Type Taxonomy
 
@@ -356,21 +353,23 @@ no-equilibrium model — displaced labor vanishes and the score is pure
 displacement pressure. Large multipliers approach the opposite limit, where
 reabsorption dominates and the score is pure absorption-capacity composition.
 
-Sector-level Pearson r against composite BLS employment growth, n = 22:
+Sector-level Pearson r against composite BLS employment growth, weighted by each
+sector's 2022 employment, n = 22 sectors. Measured 2026-12-01 from
+`equilibration_sensitivity.csv`; the unweighted r is kept beside it.
 
-| × conservation value | absorption scalar | sector r | p |
-|---------------------:|------------------:|---------:|------:|
-| 0 (no equilibrium) | 0.0000 | +0.351 | 0.109 |
-| 0.10 | 0.0158 | +0.389 | 0.073 |
-| 0.25 | 0.0395 | +0.435 | 0.043 |
-| 0.50 | 0.0789 | +0.483 | 0.023 |
-| 0.75 | 0.1184 | +0.503 | 0.017 |
-| **1.00 (conservation-pinned)** | **0.1578** | **+0.509** | **0.015** |
-| 1.50 | 0.2367 | +0.504 | 0.017 |
-| 2.00 | 0.3156 | +0.492 | 0.020 |
-| 5.00 | 0.7890 | +0.448 | 0.037 |
-| 10.00 | 1.5781 | +0.425 | 0.048 |
-| 100.00 | 15.7805 | +0.401 | 0.064 |
+| × conservation value | absorption scalar | sector r | p | unweighted r |
+|---------------------:|------------------:|---------:|------:|------:|
+| 0 (no equilibrium) | 0.0000 | +0.600 | 0.0031 | +0.351 |
+| 0.10 | 0.0158 | +0.626 | 0.0018 | +0.389 |
+| 0.25 | 0.0395 | +0.657 | 0.0009 | +0.435 |
+| 0.50 | 0.0789 | +0.692 | 0.0004 | +0.483 |
+| 0.75 | 0.1184 | +0.710 | 0.0002 | +0.503 |
+| **1.00 (conservation-pinned)** | **0.1578** | **+0.715** | **0.0002** | **+0.509** |
+| 1.50 | 0.2367 | +0.708 | 0.0002 | +0.504 |
+| 2.00 | 0.3156 | +0.691 | 0.0004 | +0.492 |
+| 5.00 | 0.7890 | +0.607 | 0.0027 | +0.448 |
+| 10.00 | 1.5781 | +0.556 | 0.0072 | +0.425 |
+| 100.00 | 15.7805 | +0.497 | 0.0185 | +0.401 |
 
 Sector growth here and in every other sector-level test is the change in each
 major group's total employment from the OEWS file's own summary row
@@ -379,24 +378,33 @@ major group's total employment from the OEWS file's own summary row
 
 Three things follow.
 
-**The no-equilibrium assumption is the worst-performing point on the curve.**
-At multiplier 0 the correlation falls to +0.351 and loses significance
-(p = 0.109). This is the model's central claim stated as a measurement:
-assuming displaced labor simply disappears fits the BLS sector data worse than
-assuming it goes somewhere.
-
-**The result does not depend on conservation holding exactly.** Every
-equilibration rate from 25% to 1,000% of the conservation-pinned value clears
-p < 0.05; the pure-composition limit at 100× just misses (p = 0.064). The
+**The result does not depend on conservation holding exactly.** All 14
+equilibration rates in the file, from no equilibrium to 100× the
+conservation-pinned value, clear p < 0.05 (largest p = 0.0185, at 100×). The
 finding sits on a broad plateau rather than a knife-edge, so a reader who
 rejects strict labor conservation — reasonably — does not thereby lose the
-result. It survives at a quarter of the reabsorption rate and at ten times it.
+result.
 
-**Conservation lands near the optimum, but not meaningfully so.** The curve
-peaks at r = +0.509 at the pinned value. That is a favorable coincidence rather
-than evidence: at n = 22 the difference between +0.509 and the +0.40 asymptote
-is not statistically distinguishable (Steiger's test on the dependent
-correlations gives p = 0.42). The plateau is the finding; its peak is not.
+**No equilibrium fits worse than conservation, but it is not the worst point.**
+At multiplier 0 — displaced labor simply disappears — r = +0.600 (p = 0.0031),
+below every rate from 0.05× to 5× and below the pinned +0.715. The
+pure-composition end of the curve is lower still: +0.556 at 10× and +0.497 at
+100×. Unweighted, multiplier 0 was the lowest point on the curve (+0.351,
+p = 0.109); weighted, it is not.
+What the sweep now says is that both extremes — no reabsorption, and
+reabsorption swamping displacement — fit worse than the middle of the range,
+while neither extreme loses the signal. The no-equilibrium assumption is not
+refuted by this test; it is outperformed by it.
+
+**Conservation lands at the optimum, but not meaningfully so.** The curve peaks
+at r = +0.715 at the pinned value. That is a favorable coincidence rather than
+evidence: the difference between +0.715 and the +0.497 at 100× is not
+statistically distinguishable (Steiger's test on the dependent correlations,
+computed on the weighted r's with n = 22: Z = 1.60, p = 0.11; measured
+2026-12-01, the two sector score vectors correlate at r = +0.679). Like every
+p-value here it takes n as the 22 sectors and does not adjust for the weights
+concentrating the result in fewer of them. The plateau is the finding; its peak
+is not.
 
 Written to `data/output/equilibration_sensitivity.csv` and printed during
 `validate`.
@@ -408,23 +416,30 @@ others. `compute_sector_jackknife` in `synthesize_dynamic.py` drops each sector
 in turn and recomputes the composite employment correlation. Written to
 `data/output/sector_jackknife.csv` and summarised during `validate`.
 
-| Dropped sector | sector r | p |
-|---|---:|---:|
-| Office and Administrative Support | +0.344 | 0.126 |
-| Community and Social Service | +0.462 | 0.035 |
-| Life, Physical, and Social Science | +0.482 | 0.027 |
-| Sales and Related | +0.495 | 0.023 |
-| *(17 others)* | +0.50 to +0.55 | ≤ 0.021 |
-| Arts, Design, Entertainment, Sports, and Media | +0.591 | 0.005 |
+Measured 2026-12-01 from `sector_jackknife.csv`, weighted by 2022 employment,
+n = 21 sectors per row:
 
-Office and Administrative Support is the one sector whose removal takes the
-result above p = 0.05. It sits alone in the lower-left of the scatter: the most
-negative sector score by a wide margin, the largest employment weight, and the
-only large sector with negative composite growth. It should be read as the core
-of the finding rather than as an outlier — clerical work is where the model's
-mechanism (high penetration, almost entirely Bounded, employment falling since
-2016) is most visible — but the headline r should always be quoted with its
-jackknife range, +0.34 to +0.59, beside it.
+| Dropped sector | sector r | p | unweighted r |
+|---|---:|---:|---:|
+| Office and Administrative Support | +0.435 | 0.0485 | +0.344 |
+| Management | +0.700 | 0.0004 | +0.502 |
+| Community and Social Service | +0.705 | 0.0004 | +0.462 |
+| *(18 others)* | +0.71 to +0.75 | ≤ 0.0003 | |
+| Healthcare Support | +0.746 | 0.0001 | +0.546 |
+
+No single sector's removal takes the result above p = 0.05, but Office and
+Administrative Support comes within 0.002 of it, and it is the only removal that
+moves r by more than 0.04: without it r falls from +0.715 to +0.435, and every
+other deletion leaves r between +0.700 and +0.746. It sits alone in the
+lower-left of the scatter: the most negative sector score by a wide margin, the
+largest employment weight, and the only large sector with negative composite
+growth. Weighting by employment makes the result lean on it more, not less:
+removing it costs 0.280 of r weighted against 0.165 unweighted, because the
+sector that carries the result is also the largest. It should be read as the core of the finding rather than as
+an outlier — clerical work is where the model's mechanism (high penetration,
+almost entirely Bounded, employment falling since 2016) is most visible — but
+the headline r should always be quoted with its jackknife range, +0.435 to
++0.746, beside it.
 
 ### Relationship to the rebound-adjusted model
 
@@ -436,7 +451,7 @@ The two models are complementary:
 | Unbounded treatment | Small positive exposure (0.3×penetration) | Absorption sink |
 | Adversarial treatment | Near-zero exposure (0.1×penetration) | Absorption sink alongside Unbounded; its 0.1×penetration still counts as displacement |
 | Conservation | None | Sums to zero — a normalization, not an assumption |
-| Validated at sector level | 2023→24 only (r = −0.43, p = 0.047) | r = +0.53 and +0.48, p < 0.05 (2023→25); jackknife range +0.34 to +0.59 |
+| Validated at sector level (weighted, n = 22) | every AI-era period and the composite (r = −0.495 to −0.552, p ≤ 0.019) | every AI-era period and the composite (r = +0.604 to +0.715, p ≤ 0.0029); jackknife range +0.435 to +0.746 |
 
 The rebound-adjusted model identifies *which occupations are under structural
 pressure*; the dynamic model identifies *where net labor flows* under a
@@ -460,7 +475,12 @@ retrain into high-credential professions in a single market cycle.
 
 The model is better understood as identifying *which sectors absorb displaced
 labor* (the sector-level signal is real) than as predicting *occupation-specific
-flows* (the occupation-level signal is not detectable in current BLS data). A
+flows* (the within-sector signal is not detectable in current BLS data). Weighted
+by employment, the occupation-level composite correlation is +0.344 (p < 0.0001,
+n = 770 occupations), but against sector-adjusted growth — each occupation's
+growth relative to its own sector — it falls to +0.062 (p = 0.087); almost all of
+the occupation-level signal is the between-sector one. Measured 2026-12-01 from
+the validate stage. A
 future version of the model would weight absorption by occupational adjacency or
 retraining feasibility, which would shift predicted gains from high-credential
 Unbounded occupations (Surgeons, Cardiologists) toward lower-credential Unbounded
@@ -479,8 +499,9 @@ demand, rather than an AI-specific one.
 
 `docs/model_vs_observed_exposure.md` § "Confound: pre-existing sector
 composition" records that the dynamic model's sector-level correlation was
-already +0.40 to +0.50 in 2006–09, before AI, and files that as a threat to AI
-attribution. If the taxonomy describes a general mechanism, that is instead the
+already positive before AI — weighted by employment, significant in 6 of 21
+pre-2022 periods at +0.437 to +0.581, from 2007→08 to 2017→18 — and files that
+as a threat to AI attribution. If the taxonomy describes a general mechanism, that is instead the
 expected result. This model makes the question testable by removing AI data from
 the predictor entirely.
 
@@ -530,63 +551,84 @@ and its time variation.
 
 ### Result: the signal is general, cyclical, and AI adds to it
 
-Sector-level Pearson r against year-over-year employment growth, n = 22 sectors,
-averaged in Fisher-z space, COVID periods excluded:
+Sector-level Pearson r against year-over-year employment growth, each period's r
+weighted by start-of-period sector employment, n = 22 sectors, averaged in
+Fisher-z space, COVID periods excluded. Measured 2026-12-01 from
+`composition_model_era_comparison.csv`; the last column is the unweighted
+difference this table replaced.
 
-| Model | pre-2022 (21 periods) | AI era (3 periods) | difference | Welch p |
-|---|---:|---:|---:|---:|
-| Demand composition only | +0.206 | +0.348 | +0.142 | 0.010 |
-| Dynamic, AI penetration | +0.199 | +0.455 | +0.256 | 0.033 |
-| Rebound-adjusted | −0.029 | −0.274 | −0.245 | 0.132 |
-| Observed AI coverage | +0.076 | −0.212 | −0.288 | 0.100 |
+| Model | pre-2022 (21 periods) | AI era (3 periods) | difference | Welch p | unweighted difference (p) |
+|---|---:|---:|---:|---:|---:|
+| Demand composition only | +0.235 | +0.450 | +0.215 | 0.014 | +0.142 (0.010) |
+| Dynamic, AI penetration | +0.278 | +0.660 | +0.382 | 0.0001 | +0.256 (0.033) |
+| Rebound-adjusted | −0.197 | −0.508 | −0.310 | < 0.0001 | −0.245 (0.132) |
+| Observed AI coverage | −0.093 | −0.367 | −0.275 | 0.0001 | −0.288 (0.100) |
 
-The composition-only model has a pre-AI signal, and pre-2022 it is
-indistinguishable from the full AI model (+0.206 against +0.199) — unsurprising,
-since AI penetration is anachronistic in that era and can add nothing. Its
-strongest periods are 2006→07, 2007→08 and 2008→09 (+0.61, +0.66, +0.54, all
-individually significant), which is the financial crisis.
+Individually significant periods (p < 0.05), pre-2022 and AI era: composition
+only 3 of 21 and 2 of 3; dynamic 6 of 21 and 3 of 3; rebound-adjusted 5 of 21
+and 3 of 3; observed coverage 0 of 21 and 0 of 3. All four era differences now
+clear p < 0.05, but with three autocorrelated AI-era periods the Welch test is
+descriptive; the cycle decomposition below carries the inference.
+
+The composition-only model has a pre-AI signal, close to the full AI model's in
+size (+0.235 against +0.278 pre-2022; the difference is not tested). Its
+strongest periods are 2006→07, 2007→08 and 2008→09 (+0.595, +0.672, +0.575, all
+individually significant), which is the financial crisis. Weighted, the two
+redistribution scores fit different pre-AI years: the dynamic model's six
+significant pre-2022 periods are 2007→08 and five years of the 2010s recovery
+(2010→11, 2011→12, 2014→15, 2015→16, 2017→18, at +0.437 to +0.581), in none of
+which composition-only is significant. Unweighted, both had peaked in the
+financial crisis.
 
 That concentration is the confound the era comparison cannot settle on its own: a
 pre-AI signal could mean the taxonomy describes a general mechanism, or it could
 mean it is picking up cyclical sorting, since Bounded and clerical work is shed
 in downturns and rehired in recoveries. `decompose_fit_strength` separates them
 by regressing Fisher-z fit strength on the change in unemployment plus an AI-era
-indicator (n = 24 periods, COVID excluded):
+indicator (n = 24 periods, COVID excluded). Measured 2026-12-01 from
+`composition_cycle_decomposition.csv`, fit strength from the weighted period
+r's; the unweighted coefficients this replaced are in the last column pair.
 
-| Term | Composition only | Dynamic, AI penetration |
-|---|---|---|
-| intercept (signal at zero cyclical movement) | **+0.224, p < 0.0001** | +0.208, p < 0.0001 |
-| change in unemployment | **+0.137, p = 0.0020** | +0.057, p = 0.062 |
-| AI era | +0.112, p = 0.349 | **+0.272, p = 0.0052** |
-| R² | 0.403 | 0.417 |
+| Term | Composition only | Dynamic, AI penetration | unweighted: composition / dynamic |
+|---|---|---|---|
+| intercept (signal at zero cyclical movement) | **+0.254, p < 0.0001** | **+0.281, p < 0.0001** | +0.224 / +0.208 |
+| change in unemployment | **+0.136, p = 0.0018** | −0.047, p = 0.252 | +0.137 / +0.057 |
+| AI era | +0.204, p = 0.089 | **+0.522, p = 0.0003** | +0.112 / +0.272 |
+| R² | 0.454 | 0.478 | 0.403 / 0.417 |
 
 Three findings follow.
 
-**The taxonomy has a general, non-cyclical baseline.** The intercept is +0.224
+**The taxonomy has a general, non-cyclical baseline.** The intercept is +0.254
 (p < 0.0001) — a real sector-level signal at zero cyclical movement, from a
 predictor containing no technology data at all. This is the direct evidence that
 the Bounded/Unbounded/Adversarial framework applies before AI.
 
-**Its strength is strongly cyclical.** Each percentage point of rising
-unemployment adds +0.137 to composition-only fit strength (p = 0.0020). This
-confirms, as a measurement, the hypothesis recorded under
+**Its strength is strongly cyclical; the AI model's is not.** Each percentage
+point of rising unemployment adds +0.136 to composition-only fit strength
+(p = 0.0018). This confirms, as a measurement, the hypothesis recorded under
 [Future investigation: the business cycle](#future-investigation-the-business-cycle):
 the composition fits sector growth best when unemployment is rising. The
 mechanism is plausible — labor-saving reorganisation is implemented under
-pressure, and recoveries return Bounded jobs the model assumes do not come back
-— but the cyclical term is roughly twice the size of the AI model's, whose own
-cyclical term no longer clears significance (+0.057, p = 0.062), so composition
-alone is the more cycle-dependent measure.
+pressure, and recoveries return Bounded jobs the model assumes do not come back.
+The AI-penetration model's cyclical term is now slightly negative and not
+significant (−0.047, p = 0.252; unweighted it was +0.057, p = 0.062), which
+matches its pre-AI fit concentrating in recovery years rather than the
+downturn. Composition alone is the cycle-dependent measure.
 
-**AI penetration adds a real, separable increment.** Composition-only shows no
-AI-era premium once the cycle is controlled (+0.112, p = 0.349), while the
-AI-penetration model does (+0.272, p = 0.0052). So the AI-era signal is not
-merely the general mechanism running in a particular decade: penetration data
-carries information beyond composition, specifically after 2022.
+**AI penetration adds a separable increment, and composition alone may carry a
+smaller one.** Once the cycle is controlled, the AI-penetration model's AI-era
+term is +0.522 (p = 0.0003), about 2.6 times composition-only's +0.204, which is
+positive but not significant (p = 0.089). Unweighted, composition-only's term
+was near zero (+0.112, p = 0.349); weighted, it can no longer be read as clearly
+absent, only as not established. So the AI-era signal is not merely the general
+mechanism running in a particular decade: penetration data carries information
+beyond composition after 2022, but part of the AI-era rise may be the general
+mechanism itself strengthening, which three periods cannot separate.
 
 Together these support both claims at once. The framework is general, and AI is
 a distinguishable instance of it — which resolves the pre-existing-composition
-confound in the AI model's favour rather than against it.
+confound in the AI model's favour rather than against it. Both AI-era terms rest
+on three periods, one of which (2022→23) overlaps post-COVID rehiring.
 
 ### Two further tests
 
@@ -640,23 +682,31 @@ past its 1947 start, for the centered-window reason given further below) and
 1981–2000 coverage is never truncated (see the note after the table for why this
 matters and what an earlier version of this function got wrong).
 
+Measured 2026-12-01 from the composition stage's console output (`Does fit
+strength track the economy-wide displacement rate?`, sector level). The
+correlation is across years and so is unweighted, as every year-unit correlation
+is; the fit-strength series it correlates is each period's employment-weighted
+sector r.
+
 | Source | Coverage | `composition_net_change` fit strength |
 |---|---|---|
-| `productivity` | 1947–2025 (smoothed) | +0.298, p = 0.158, n = 24 |
-| `dws_long_tenured` | 2005–2025 (annual, from the ten-survey DWS panel) | +0.629, p = 0.004, n = 19 |
+| `productivity` | 1947–2025 (smoothed) | +0.138, p = 0.521, n = 24 (unweighted fit strength: +0.298, p = 0.158) |
+| `dws_long_tenured` | 2005–2025 (annual, from the ten-survey DWS panel) | +0.643, p = 0.003, n = 19 (unweighted fit strength: +0.629, p = 0.004) |
 | `mlr_long_tenured` | 1981–2000 (MLR articles' economy-wide rate) | skipped at sector and occupation level — only 1-2 usable periods overlap the OEWS-derived series, which starts in 1999; see below for the CPS level, where seventeen periods overlap |
 
-`dws_long_tenured` is significant at the sector level, and in the same direction
-for every model score tested (`net_employment_change` +0.226 p = 0.353,
-`occupation_exposure` +0.656 p = 0.002, `observed_exposure` +0.696 p = 0.001).
-That agreement across all four scores does not strengthen the finding — it
-undermines it. `observed_exposure` is raw Anthropic AI task coverage: it carries
-no demand-composition content at all, and it produces the *strongest* correlation
-of the four (+0.696, ahead of the composition score's own +0.629). If displacement
-sorting by demand type were driving this, the composition score should lead a
-measure that has no demand-type information in it, not trail it. Four unrelated
-scores moving together points to a shared confound in the test, not to
-displacement driving demand-type sorting — and `displacement_rate_time_trend`
+`dws_long_tenured` is significant at the sector level, and three of the four
+model scores move with it: `occupation_exposure` +0.759 (p < 0.001) and
+`observed_exposure` +0.852 (p < 0.001) beside the composition score's +0.643,
+while `net_employment_change` runs the other way and is not significant
+(−0.336, p = 0.160; unweighted it was +0.226, p = 0.353). That agreement does
+not strengthen the finding — it undermines it. `observed_exposure` is raw
+Anthropic AI task coverage: it carries no demand-composition content at all, and
+it produces the *strongest* correlation of the four (+0.852, ahead of the
+composition score's own +0.643). If displacement sorting by demand type were
+driving this, the composition score should lead a measure that has no
+demand-type information in it, not trail it. Unrelated scores moving together
+points to a shared confound in the test, not to displacement driving
+demand-type sorting — and `displacement_rate_time_trend`
 (`composition_era_validation.py`, printed by `correlate_with_displacement_rate`
 for every source) measures two confounds large enough to be that shared cause:
 
@@ -674,14 +724,14 @@ for every source) measures two confounds large enough to be that shared cause:
   2005–2025 — including each score's own fit strength, whatever drives it.
 - **The AI era sits in the low part of D's range, adjacent to its minimum.** From
   `composition_model_era_comparison.csv`, `occupation_exposure`'s mean sector-level
-  fit strength goes −0.029 (pre-2022) to −0.274 (AI era) and `observed_exposure`'s
-  goes +0.076 to −0.212 — both flip negative in the AI era. `dws_long_tenured`'s
+  fit strength goes −0.197 (pre-2022) to −0.508 (AI era) and `observed_exposure`'s
+  goes −0.093 to −0.367 — both turn more negative in the AI era. `dws_long_tenured`'s
   value for every AI-era period (2023–2025, one repeated survey window) is 0.69%,
   the 4th-lowest of the source's 10 distinct values; the series' true minimum,
   0.56%, falls in 2021–2022, the last pre-AI period immediately before it. D is
-  low precisely where these two scores' fit strength is also low (both negative),
-  so a positive D-tracking correlation for `occupation_exposure` and
-  `observed_exposure` substantially re-expresses the AI-era sign flip documented
+  low precisely where these two scores' fit strength is also at its lowest (most
+  negative), so a positive D-tracking correlation for `occupation_exposure` and
+  `observed_exposure` substantially re-expresses the AI-era fall documented
   elsewhere in this section, rather than being independent evidence that
   displacement drives sorting strength.
 
@@ -702,11 +752,13 @@ those two levels, not evidence either way.
 
 At CPS level, where the ten occupation groups reach back to 1983, it is not a
 coverage gap: seventeen periods overlap `mlr_long_tenured`'s 1981–2000 coverage,
-comfortably above the 5-period floor. The result is a clean null:
-`composition_net_change` Pearson −0.170 (p = 0.513, n = 17),
-`net_employment_change` −0.212 (p = 0.414), `occupation_exposure` +0.138
-(p = 0.596), `observed_exposure` +0.060 (p = 0.818) — nothing reaches
-significance in either direction. Per this project's asymmetric reading rule
+comfortably above the 5-period floor. The result is a clean null (measured
+2026-12-01, fit strength from each period's weighted ten-group r):
+`composition_net_change` Pearson −0.217 (p = 0.402, n = 17),
+`net_employment_change` −0.238 (p = 0.357), `occupation_exposure` +0.174
+(p = 0.503), `observed_exposure` +0.118 (p = 0.652) — nothing reaches
+significance in either direction, as it did not unweighted (−0.170, −0.212,
++0.138, +0.060). Per this project's asymmetric reading rule
 this is uninformative, not disconfirming, in exactly the same way the
 sector-level `productivity` null above is. `mlr_long_tenured` also carries only
 6 distinct annual values across the 20 years it spans — thinner even than
@@ -730,9 +782,9 @@ qualifying it as sector/occupation-specific. Both corrected 2026-09-15.
 2005–2025, so earlier periods carry more anachronism; reaching further back buys
 power at the cost of construct validity.
 
-**The era test is under-powered.** Three AI-era periods against fifteen pre-AI,
+**The era test is under-powered.** Three AI-era periods against 21 pre-AI,
 autocorrelated. The Welch comparison is descriptive; the cycle decomposition,
-with 18 periods and a continuous regressor, is the stronger of the two and should
+with 24 periods and a continuous regressor, is the stronger of the two and should
 carry the interpretation.
 
 **Uniform technology exposure.** The model asserts that technology touches every
@@ -845,16 +897,19 @@ here against ≈ 0.42 at sector level, so figures at the two levels are not
 comparable in magnitude.
 
 Run through the same era comparison and cycle decomposition as the sector-level
-result above, `composition_net_change` on the CPS instrument is a null: the
-AI-era mean r (+0.250, n=4 periods) is not distinguishable from the pre-2022
-mean (+0.425, n=37 periods; Welch p = 0.430), and the cycle decomposition's
-`ai_era` term is negative and non-significant (n=41 periods, R² = 0.025). Under
+result above, `composition_net_change` on the CPS instrument is a null
+(measured 2026-12-01, each period's r weighted by CPS start-of-period group
+employment): the AI-era mean r (+0.274, n=4 periods) is not distinguishable
+from the pre-2022 mean (+0.535, n=37 periods; Welch p = 0.299), and the cycle
+decomposition's `ai_era` term is negative and non-significant (−0.316,
+p = 0.268, n=41 periods, R² = 0.033). Unweighted these read +0.250, +0.425,
+p = 0.430 and R² = 0.025. Under
 this project's anachronism rule — 2025 O\*NET labels are strong evidence when
 they still produce a positive result, but uninformative rather than
 disconfirming when they do not — this null says nothing against the taxonomy.
 One divergence is worth flagging rather than burying: the business-cycle term
-is significant at sector level (+0.137, p = 0.002) and not significant at CPS
-level (+0.030, p = 0.691). The fit-strength r behind it is computed at n = 22 at
+is significant at sector level (+0.136, p = 0.0018) and essentially zero at CPS
+level (−0.001, p = 0.993). The fit-strength r behind it is computed at n = 22 at
 sector level and n = 10 at CPS level, so the sizes are not comparable, and the
 noisier n = 10 r is itself a candidate explanation alongside ten-group
 aggregation, genuinely different pre-1999 cyclical behaviour, and instrument
@@ -1018,7 +1073,9 @@ finer-grained sensitivity available.
 #### Results
 
 Measured against the pre-written readings above, from the first local IPUMS
-build (2026-09-24). Every deviation made while building this — the DWS
+build (2026-09-24); every correlation, reliability and era figure below was
+re-measured employment-weighted on 2026-12-01 from the same build, with the
+earlier unweighted figure given beside it where the reading changed. Every deviation made while building this — the DWS
 self-employment and recall-rule fixes, the redefined G6D, and the
 rate-measure-leads-share-measure interpretation decision — is recorded with
 its reasoning and commit in the Deviations log of
@@ -1039,30 +1096,33 @@ unfavorable.
 
 **Detailed occupations (`occ1990dd`, 333 codes, 1983–2026).** The cycle
 decomposition (`composition_cycle_decomposition_cps_detailed.csv`, `run ==
-"headline"`, n=37 periods) gives `composition_net_change` an intercept of
-+0.078 (p = 5.0e-6, well under 0.0001), `unemployment_change` +0.022
-(p = 0.148, not significant), and `ai_era` +0.001 (p = 0.984, not
-significant). Per the spec's pre-written reading, **a positive, significant
+"headline"`, n=37 periods; measured 2026-12-01, each period's r weighted by
+the occupations' start-of-period CPS employment) gives `composition_net_change`
+an intercept of +0.133 (p < 0.0001), `unemployment_change` +0.035
+(p = 0.029, significant), and `ai_era` −0.065 (p = 0.157, not significant),
+R² = 0.162. Unweighted these were +0.078, +0.022 (p = 0.148) and +0.001
+(p = 0.984). Per the spec's pre-written reading, **a positive, significant
 intercept across 1983–2026 means the general demand-type mechanism holds at
 occupation grain, across the three downturns this span covers, not only at
 sector or ten-group aggregation** — with the reliability caveat below
-attached to how much confidence that intercept can carry. The cyclical and
-AI-era terms are indistinguishable from zero at this grain and power.
+attached to how much confidence that intercept can carry. Weighted, the
+cyclical term also clears significance at this grain, in the same direction
+as at sector level (+0.136 there); the AI-era term does not.
 
 The era comparison (`composition_model_era_comparison_cps_detailed.csv`,
-`run == "headline"`, `composition_net_change`): pre-AI mean r = +0.073
-(n=33 periods, 11 individually significant), AI-era mean r = +0.082 (n=4
-periods, 0 significant), difference +0.009, Welch p = 0.810 — not
-distinguishable from zero. The pre-AI mean falls at the bottom of the spec's
-expected +0.05 to +0.15 range, consistent with the expected-magnitude
-reading. The `noise_corrected` view cannot arbitrate the era difference the
-way the spec's "sign differs between raw and corrected r" rule anticipates:
-correcting for sampling noise leaves only 1 AI-era period with a defined
-corrected r (−0.012, against a pre-AI corrected mean of +0.223 over 14
-periods) — too thin to compare against the raw view rather than
-contradicting it, so this AI-era result is read the same way the spec
-already requires independent of any raw/corrected disagreement: **4 periods,
-no AI-specific claim at this level, whatever the sign.**
+`run == "headline"`, `composition_net_change`): pre-AI mean r = +0.125
+(n=33 periods, 19 individually significant), AI-era mean r = +0.073 (n=4
+periods, 2 significant), difference −0.052, Welch p = 0.304 — not
+distinguishable from zero. The pre-AI mean falls in the upper part of the
+spec's expected +0.05 to +0.15 range (unweighted it was +0.073, at the
+bottom). The `noise_corrected` view agrees in sign: pre-AI corrected mean
++0.337 over 29 periods against an AI-era +0.263 over 3, difference −0.074,
+Welch p = 0.616. Raw and corrected differences are both negative and both
+non-significant, so the spec's sign rule raises no flag. Unweighted, only 1
+AI-era period had a defined corrected r, which left the rule unusable; the
+higher reliability below is what restores it. The AI-era result is still
+read as the spec requires: **4 periods, no AI-specific claim at this level,
+whatever the sign.**
 
 Neither grain returned the null the "detailed null, rollup positive" reading
 anticipates — the detailed intercept above is itself significant and
@@ -1071,38 +1131,51 @@ grains agree in direction, which is a milder form of the same result
 (below).
 
 **22-major rollup, same microdata, 1983–2026.** Cycle decomposition
-(`composition_cycle_decomposition_cps_major.csv`, n=41 periods):
-`composition_net_change` intercept +0.277 (p = 8.2e-8), `unemployment_change`
-−0.002 (p = 0.961), `ai_era` −0.134 (p = 0.316). Era comparison
-(`composition_model_era_comparison_cps_major.csv`): pre-AI mean r = +0.271
-(n=37, 11 significant), AI-era mean r = +0.142 (n=4, 0 significant),
-difference −0.129, Welch p = 0.346 — again not distinguishable from zero.
-The rollup's intercept is roughly 3.5x the detailed intercept (+0.277 vs.
-+0.078) built from the *same* microdata and the same demand-type labels —
+(`composition_cycle_decomposition_cps_major.csv`, n=41 periods, weighted by
+the rollup's start-of-period employment):
+`composition_net_change` intercept +0.361 (p < 0.0001), `unemployment_change`
++0.021 (p = 0.686), `ai_era` −0.136 (p = 0.377). Era comparison
+(`composition_model_era_comparison_cps_major.csv`): pre-AI mean r = +0.342
+(n=37, 14 significant), AI-era mean r = +0.224 (n=4, 1 significant),
+difference −0.118, Welch p = 0.472 — again not distinguishable from zero.
+Unweighted: intercept +0.277, era means +0.271 and +0.142, Welch p = 0.346.
+The rollup's intercept is roughly 2.7x the detailed intercept (+0.361 vs.
++0.133; unweighted 3.5x) built from the *same* microdata and the same
+demand-type labels —
 consistent with `docs/charts/composition_model_signal_over_time_occupation.md`'s
 already-documented pattern that sector- or group-level aggregation raises r
 by averaging away occupation-level idiosyncratic noise rather than by adding
 information. Read the two intercepts as confirming the same mechanism at two
 resolutions, not as a contradiction.
 
-**Reliability is far below the spec's own estimate, and the noise-handling
-bracket is mostly unavailable as a result.** Median reliability across all 43
-periods is **0.005** (`cps_detailed_reliability.csv`), against the spec's
-pre-written estimate of ~0.1–0.2 — meaning essentially all of the measured
-year-over-year growth variance at `occ1990dd` grain is sampling noise, not
-signal. Because `r_corrected = r_raw / sqrt(reliability)` is undefined for
-reliability ≤ 0, 89 of the 172 period/score rows in the full (`seams_included`)
-view have no corrected r at all — the raw/corrected bracket the spec named as
-the only noise handling is available for just under half (83 of 172 rows) of this grain's
-results. This was accepted by decision before any data existed (see the
-"Year-over-year noise at this grain is accepted by decision" paragraph
-above), not discovered as a problem now.
+**Reliability, weighted the same way as the fit, matches the spec's own
+estimate.** Median reliability across all 43 periods is **0.206**
+(`cps_detailed_reliability.csv`, `reliability`, employment-weighted to match
+the weighted fit), just above the top of the spec's pre-written estimate of
+~0.1–0.2, and 3 of the 43 periods are at or below zero. Each corrected r uses
+the reliability of the units in its own correlation rather than this all-units
+figure, and `r_corrected = r_raw / sqrt(reliability)` is undefined where that
+is ≤ 0 or the result reaches ±1: 17 of the 172 period/score rows in the full
+(`seams_included`) view have no corrected r — 16 in four periods (1987→88,
+1988→89, 1996→97, 2025→26) whose units' reliability is at or below zero, and
+one (2016→17, `composition_net_change`) whose corrected value would exceed 1.
+The raw/corrected bracket the spec named as the only noise handling is
+therefore available for 155 of 172 rows. Unweighted, median reliability was
+**0.005** and the bracket covered only 83 of 172 rows: the sampling noise sits
+mostly in the small occupations, which an unweighted reliability counts as
+heavily as large ones. About four-fifths of the employment-weighted
+year-over-year growth variance is still sampling noise, so the bracket stays
+wide; the decision to accept that noise rather than move to multi-year windows
+(see the "Year-over-year noise at this grain is accepted by decision"
+paragraph above) is unchanged.
 
 The eligibility-cutoff sweep (`cps_detailed_eligibility_sweep.csv`,
-`composition_net_change`, pre-AI mean r) ranges from **+0.053** (no cutoff)
-to **+0.112** (10% RSE cutoff), with the headline 20% cutoff at +0.073 and
-the fixed-set sensitivity at +0.077 — all inside the spec's expected +0.05
-to +0.15 band, and none reversing sign.
+`composition_net_change`, pre-AI mean r) ranges from **+0.122** (no cutoff)
+to **+0.139** (10% RSE cutoff), with the headline 20% cutoff at +0.125 and
+the fixed-set sensitivity at +0.132 — all inside the spec's expected +0.05
+to +0.15 band, and none reversing sign. Unweighted the range was +0.053 to
++0.112; weighting narrows it, because the cutoff mostly admits or removes
+small occupations that the weights already discount.
 
 **Seams.** Only one of the four excluded seam periods actually stands out
 (`cps_detailed_seam_breaks.csv`): the 2002→2003 classification-change seam
@@ -1117,14 +1190,18 @@ Phase 1 gives COVID periods.
 1984–2024).** Per the user's decision, interpretation leads with the
 size-free rate measure rather than the share measure
 (`composition_model_displacement_validation_detailed.csv`,
-`tenure_class == "all_tenures"`, `measure == "rate"`): the composition
-model's per-survey Pearson r has a median of **+0.319** (range +0.218 to
-+0.401), positive in all 21 surveys, 1 of 21 individually significant against
-the spec's n≈25 threshold of r ≈ 0.40. The dynamic model's rate correlation
-has a median of **−0.036** and is positive in only 7 of 21 surveys. Per the
-spec's rule, uniform positive sign across the composition model's 21 surveys
-is noted, not pooled into a significance claim — the predicted vector is
-identical across surveys.
+`tenure_class == "all_tenures"`, `measure == "rate"`; measured 2026-12-01,
+each survey's r weighted by group employment, n = 24–25 groups per survey):
+the composition model's per-survey Pearson r has a median of **+0.494** (range
++0.357 to +0.639), positive in all 21 surveys, **18 of 21 individually
+significant** against the spec's n≈25 threshold of r ≈ 0.40. The dynamic
+model's rate correlation has a median of **+0.006** (range −0.299 to +0.223),
+positive in 12 of 21 surveys and significant in none. Unweighted, composition's
+median was +0.319 with 1 of 21 significant, and the dynamic model's −0.036 with
+7 of 21 positive. Per the spec's rule, the composition model's 18 significant
+surveys are 18 comparisons of one fixed predicted vector against 18
+measurements, noted but not pooled into a single significance claim — the
+predicted vector is identical across surveys.
 
 The share measure tells a different story once checked against a
 group-size-only benchmark added during execution (see the Deviations log):
@@ -1173,32 +1250,33 @@ Mathematical, SOC 29 Healthcare Practitioners and Technical), now named
 individually rather than only bounded by sector share.
 
 **Bottom line, read against the asymmetric rule strengthened for this grain:**
-the detailed-occupation cycle decomposition returns a significant, positive,
-non-cyclical intercept across three downturns and 43 years of the most
-anachronism- and noise-exposed test this project runs — read as evidence the
-general mechanism is not an artifact of sector aggregation, tempered
-immediately by the reliability figure above. The era and AI-specific results
-at both detailed and rollup grain are null (Welch p = 0.81 and 0.35), which
-under this project's asymmetric rule is uninformative, not disconfirming — at
-n=4 AI-era periods, no result at this grain could have supported an
-AI-specific claim regardless of sign. The displacement validation, led by the
-rate measure, shows a uniformly positive but individually mostly
-non-significant composition signal (median +0.319 across 21 surveys) against
-a materially weaker dynamic-model signal (median −0.036) — the clearest
-directional separation between the two models in this phase — while the
-share measure at the same partition is shown to mostly recover group size
-rather than the model. Because the predicted vector is the same model score
-applied to every survey year, the 21 surveys are one comparison repeated
-against 21 independent measurements, not 21 independent tests of the model —
-the uniform sign is corroborating, but it cannot be pooled into a stronger
+the detailed-occupation cycle decomposition returns a significant, positive
+intercept across three downturns and 43 years of the most anachronism- and
+noise-exposed test this project runs, with a significant cyclical term
+alongside it — read as evidence the general mechanism is not an artifact of
+sector aggregation, at a measured reliability (median 0.206) that leaves most
+year-over-year variance as noise. The era and AI-specific results at both
+detailed and rollup grain are null (Welch p = 0.30 and 0.47), which under this
+project's asymmetric rule is uninformative, not disconfirming — at n=4 AI-era
+periods, no result at this grain could have supported an AI-specific claim
+regardless of sign. The displacement validation, led by the rate measure,
+shows a uniformly positive composition signal that is individually
+significant in 18 of 21 surveys (median +0.494) against a dynamic-model signal
+centred on zero (median +0.006, none significant) — the clearest directional
+separation between the two models in this phase — while the share measure at
+the same partition is shown to mostly recover group size rather than the
+model. Because the predicted vector is the same model score applied to every
+survey year, the 21 surveys are one comparison repeated against 21
+independent measurements, not 21 independent tests of the model — the
+consistency is corroborating, but it cannot be pooled into a stronger
 significance claim than any single survey already carries.
 
 ## Composition Forecast (conditional projection to 2030)
 
 **Read this first.**
-- **The two instruments point in opposite directions.** OEWS and CPS estimate the AI-era change in the score's slope with opposite signs, so their 2030 projections move the same sectors in opposite directions.
+- **The two instruments point in opposite directions, and only one is significant.** OEWS and CPS estimate the AI-era change in the score's slope with opposite signs, so their 2030 projections move the same sectors in opposite directions. The OEWS term is significant; the CPS term is not (p = 0.10), and leave-one-period-out reverses the sign of 21 of the 22 CPS sector projections.
 - **The AI term is an extrapolation on both.** It is applied at about four times the highest adoption it was estimated on.
-- **The projected 2030 slopes are outside history.** On both instruments they fall outside the range of every annual slope used in estimation.
+- **The projected OEWS 2030 slope is outside history.** It is above every annual slope used in estimation. The CPS slope is below every year but one, the 2002→2003 classification seam.
 
 `forecast_composition.py` projects how the sector composition of employment would shift to 2030 under three assumptions. The score's historical structural and cyclical sorting continues. The AI-era change in that sorting, estimated from three periods per instrument, keeps scaling linearly with BTOS adoption. And the stated unemployment and adoption scenarios hold.
 
@@ -1211,11 +1289,11 @@ Design: `docs/superpowers/specs/2026-10-02-decomposed-slope-forecast-design.md`.
 
 ### Why a slope, not a correlation
 
-The sector-level evidence above is a correlation. A correlation says the score and employment growth line up, but not *how much* growth a unit of score buys, which is what a projection needs. The projection therefore rewrites the cycle decomposition of [Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it) in slope units. In slope units, the CPS AI term turns out negative (below), unlike that result's AI increment.
+The sector-level evidence above is a correlation. A correlation says the score and employment growth line up, but not *how much* growth a unit of score buys, which is what a projection needs. The projection therefore rewrites the cycle decomposition of [Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it) in slope units. In slope units, the CPS AI term turns out negative but not significant (below), unlike that result's AI increment.
 
 ### Method
 
-1. **Stage 1, per year.** Across the 22 SOC major sectors, regress `relative_growth_s,t = growth_s,t − total_growth_t` on the sector score (the employment-weighted mean of `net_employment_change`). The slope `β_t` is that year's share growth per unit of score.
+1. **Stage 1, per year.** Across the 22 SOC major sectors, regress `relative_growth_s,t = growth_s,t − total_growth_t` on the sector score (the employment-weighted mean of `net_employment_change`), weighting each sector by its start-year employment. The slope `β_t` is that year's share growth per unit of score.
 2. **Stage 2, across years.** Weighted least squares (weights `1/se²`) of `β_t = β_structural + β_cycle·ΔU_t + β_AI·A_t`.
    - `ΔU_t` is the change in the annual unemployment rate (`LNS14000000`).
    - `A_t` is AI adoption from the Census Business Trends and Outlook Survey (the logistic fit's annual mean), and is zero for periods ending in 2022 or earlier. `β_AI` is therefore identified only by the three AI-era periods on each instrument, and the AI effect is assumed to scale linearly with adoption.
@@ -1230,36 +1308,38 @@ Each instrument is estimated on its own history and drives its own projection; t
 - **OEWS:** sector totals 1999–2025, projected from May 2025.
 - **CPS:** estimated on the 22-sector rollup 1983–2025, projected from the CPS A-19 monthly panel (September 2026). A-19 is a different CPS product from the rollup. Their 2025 sector shares (the mean of the panel's eleven 2025 months, October absent, against the rollup's 2025 annual average) differ by 0.10 pp on average and by at most 0.37 pp (Computer and Mathematical), n = 22 sectors. Measured 2026-10-02 from `cps_a19_panel.csv` and `cps_major_rollup_trends.csv`. The CPS rollup's partial-year exclusion (the 2025→26 period, "2026 averages 8 months") comes from the IPUMS detailed panel, which holds eight 2026 months, not from A-19, which holds nine.
 
-### Stage 2 result: opposite AI terms on three periods each
+### Stage 2 result: opposite AI terms, significant on OEWS only
 
-Measured 2026-10-02 from `forecast_slope_decomposition.csv`, main specification, logistic adoption backfill:
+Measured 2026-12-01 from `forecast_slope_decomposition.csv`, main specification, logistic adoption backfill, Stage 1 slopes weighted by start-year sector employment:
 
 | Instrument | β_structural | β_cycle | β_AI | n periods | R² |
 |---|---|---|---|---:|---:|
-| OEWS 1999–2025 | +0.0652 (se 0.0068, p < 0.0001) | +0.0523 (se 0.0079, p < 0.0001) | **+0.6666** (se 0.1812, p = 0.0016) | 22 | 0.797 |
-| CPS rollup 1983–2025 | +0.0918 (se 0.0134, p < 0.0001) | +0.0127 (se 0.0182, p = 0.49) | **−1.0684** (se 0.5001, p = 0.039) | 40 | 0.112 |
+| OEWS 1999–2025 | +0.0569 (se 0.0080, p < 0.0001) | +0.0045 (se 0.0096, p = 0.64) | **+1.0577** (se 0.2105, p = 0.0001) | 22 | 0.604 |
+| CPS rollup 1983–2025 | +0.0802 (se 0.0112, p < 0.0001) | −0.0085 (se 0.0157, p = 0.59) | −0.7158 (se 0.4280, p = 0.10) | 40 | 0.089 |
+
+With unweighted Stage 1 slopes these were: OEWS β_cycle +0.0523 (p < 0.0001) and β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
 
 Sensitivity of β_AI (same file):
 
 | Instrument | Specification | β_AI | p |
 |---|---|---:|---:|
-| OEWS | excluded periods included (n = 24) | +0.6717 | 0.0015 |
-| OEWS | linear adoption backfill | +0.5983 | 0.0019 |
-| OEWS | Gompertz adoption backfill | +0.6458 | 0.0017 |
-| CPS | partial-year 2025→26 included (n = 41) | −0.3407 | 0.19 |
-| CPS | linear adoption backfill | −1.0200 | 0.033 |
-| CPS | Gompertz adoption backfill | −1.0650 | 0.036 |
+| OEWS | excluded periods included (n = 24) | +1.0491 | 0.0001 |
+| OEWS | linear adoption backfill | +0.9505 | 0.0001 |
+| OEWS | Gompertz adoption backfill | +1.0252 | 0.0001 |
+| CPS | partial-year 2025→26 included (n = 41) | −0.3636 | 0.12 |
+| CPS | linear adoption backfill | −0.7116 | 0.079 |
+| CPS | Gompertz adoption backfill | −0.7249 | 0.092 |
 
-Raw slopes from `forecast_period_slopes.csv`:
-- **OEWS:** the mean slope is 0.064 over 19 pre-2023 periods and 0.153 over 3 AI-era periods (0.143, 0.167, 0.149).
-- **CPS:** the mean slope is 0.091 over 37 pre-2023 periods and 0.003 over 3 AI-era periods (0.094, 0.035, −0.121). One period, 2024→25, carries most of that difference.
+Raw slopes from `forecast_period_slopes.csv`, COVID and excluded periods left out:
+- **OEWS:** the mean slope is 0.055 over 19 pre-2023 periods and 0.175 over 3 AI-era periods (0.165, 0.186, 0.176).
+- **CPS:** the mean slope is 0.072 over 37 pre-2023 periods and 0.033 over 3 AI-era periods (0.141, 0.062, −0.104). One period, 2024→25, carries most of that difference.
 
 What follows from these numbers:
 
 - **The structural term is positive and significant on both instruments.** In ordinary years, sectors the model scores as absorbing labor gain share. This agrees with the composition model's non-cyclical baseline.
-- **The cycle term is significant on OEWS only** (+0.0523, p < 0.0001, against +0.0127, p = 0.49).
-- **β_AI has opposite signs: p = 0.0016 on OEWS and p = 0.039 on CPS in the main specification.** Both rest on three AI-era periods, so these p-values, computed with n = 22 and 40, overstate the evidence for this term. The sensitivity rows vary the adoption backfill or the excluded periods, not those three periods, so they do not test its identification. The CPS decrement loses significance when the partial-year 2025→26 period is added (p = 0.19). On both instruments, one of the three periods (2022→23) overlaps post-COVID rehiring.
-- **The spec's checkpoint condition (β_AI positive at p < 0.10 on at least one instrument) was met by OEWS.** It did not anticipate CPS being significant in the opposite direction. The decision to continue and show both is recorded in the implementation plan's Deviations log.
+- **The cycle term is significant on neither instrument.** On OEWS it was significant before weighting (+0.0523, p < 0.0001) and is now +0.0045 (p = 0.64). This matches the AI-penetration score's correlation-based cycle term, which also loses significance when weighted (§ Result: the signal is general, cyclical, and AI adds to it).
+- **β_AI has opposite signs, significant on OEWS only: p = 0.0001 on OEWS and p = 0.10 on CPS in the main specification.** Every CPS sensitivity row stays non-significant (p = 0.079 to 0.12). Both rest on three AI-era periods, so these p-values, computed with n = 22 and 40, overstate the evidence for this term. The sensitivity rows vary the adoption backfill or the excluded periods, not those three periods, so they do not test its identification. On both instruments, one of the three periods (2022→23) overlaps post-COVID rehiring.
+- **The spec's checkpoint condition (β_AI positive at p < 0.10 on at least one instrument) was met by OEWS.** It did not anticipate CPS pointing the opposite way; before weighting that opposite term was also significant (p = 0.039), and the decision to continue and show both is recorded in the implementation plan's Deviations log. Weighted, CPS's opposite sign stands, but it is not established.
 
 ### Adoption driver
 
@@ -1274,43 +1354,43 @@ What follows from these numbers:
 
 The Stage 2 estimation periods reach an annual adoption of 0.14 at most (2025). On 2030 annual means, the accepted fits reach 0.43 (linear), 0.53 (Gompertz) and 0.56 (logistic), which is 3.05 to 3.95 times higher. On December 2030 values, it is 3.2 to 4.1 times higher.
 
-So the projected steady-scenario 2030 slope is:
-- **OEWS:** 0.35 to 0.44, above every included historical year (maximum 0.239, 2008→09).
-- **CPS:** −0.37 to −0.51, below every historical year (minimum −0.263, 2002→03).
+So the projected steady-scenario 2030 slope (from `slope_path`, measured 2026-12-01) is:
+- **OEWS:** 0.51 to 0.65, above every included historical year (maximum 0.186, 2023→24; pre-AI maximum 0.122, 2008→09).
+- **CPS:** −0.23 to −0.32, below every historical year except 2002→03 (−0.481), the classification-seam period Stage 2 keeps; the next lowest is −0.104 (2024→25).
 
-Both projections run outside the range of slopes they were estimated from.
+The OEWS projection runs outside the range of slopes it was estimated from. The CPS projection runs below every ordinary year, and is inside the historical range only because of one seam period. Before weighting, both ran outside it (OEWS 0.35 to 0.44, CPS −0.37 to −0.51).
 
 ### Projected 2030 shifts
 
-Measured 2026-10-02 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
+Measured 2026-12-01 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
 - **Band:** the 5th–95th percentile over 2,000 bootstrap resamples of Stage 2 periods. Replicates that could not identify β_AI were skipped (95 OEWS, 91 CPS), which narrows the band.
 - **LOO:** the range across leave-one-period-out refits.
 
 | Sector | OEWS change (band; LOO) | CPS change, raw start (band; LOO) | CPS change, seasonally adjusted start |
 |---|---|---|---:|
-| Office and Administrative Support | −3.26 (−5.83, −2.66; −4.45 to −2.93) | +3.41 (−1.08, +5.50; +0.70 to +4.28) | +3.43 |
-| Healthcare Practitioners and Technical | +0.99 (+0.79, +2.02; +0.88 to +1.43) | −0.87 (−1.32, +0.32; −1.07 to −0.19) | −0.88 |
-| Management | +0.69 (+0.56, +1.34; +0.62 to +0.98) | −1.10 (−1.71, +0.38; −1.36 to −0.24) | −1.09 |
-| Sales and Related | −0.40 (−0.89, −0.32; −0.61 to −0.36) | +0.42 (−0.17, +0.61; +0.10 to +0.50) | +0.42 |
+| Office and Administrative Support | −4.47 (−7.17, −3.78; −6.07 to −4.12) | +2.04 (−4.12, +4.49; −1.92 to +3.23) | +2.05 |
+| Healthcare Practitioners and Technical | +1.44 (+1.18, +2.70; +1.31 to +2.13) | −0.54 (−1.11, +1.40; −0.83 to +0.59) | −0.55 |
+| Management | +0.99 (+0.82, +1.74; +0.90 to +1.41) | −0.67 (−1.42, +1.56; −1.04 to +0.68) | −0.67 |
+| Sales and Related | −0.61 (−1.24, −0.49; −0.95 to −0.55) | +0.27 (−0.81, +0.52; −0.32 to +0.40) | +0.27 |
 
-All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs September 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's September 2026 share by its September seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.018 pp (Office and Administrative Support, +3.414 raw against +3.432 adjusted) and the median is 0.002 pp. The 2030 share gap is larger, up to 0.139 pp (Building and Grounds Cleaning and Maintenance), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-10-02 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-09 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
+All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs September 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's September 2026 share by its September seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.011 pp (Office and Administrative Support, +2.035 raw against +2.046 adjusted) and the median is 0.002 pp. The 2030 share gap is larger, up to 0.138 pp (Building and Grounds Cleaning and Maintenance), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-12-01 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-09 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
 
-- **The bands describe one result, not 22.** Every sector's projection is the same slope path multiplied by its fixed score, then renormalised. On OEWS the band excludes zero for 21 of 22 sectors; the exception is Farming, Fishing, and Forestry, whose score sits at the employment-weighted mean (projected change +0.001 pp). On CPS (raw start) it excludes zero for 0 of 22. The bands exclude sector noise and specification uncertainty. They do not cover the disagreement between instruments.
-- **Leave-one-period-out keeps each sector's sign on OEWS (22 of 22) and on CPS for 20 of 22, but not CPS's size.** The two CPS exceptions, Business and Financial Operations (−0.027 pp point estimate, range −0.043 to +0.0002) and Farming, Fishing, and Forestry (range −0.0016 to +0.0006), sit within 0.03 pp of zero. Dropping a single period moves CPS's Office and Administrative Support projection anywhere from +0.70 to +4.28 pp, against a point estimate of +3.41. No leave-one-period-out range was computed for β_AI itself, which rests on three periods.
-- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −2.81 to −3.26 pp on OEWS and +2.49 to +3.41 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
+- **The bands describe one result, not 22.** Every sector's projection is the same slope path multiplied by its fixed score, then renormalised. On OEWS the band excludes zero for 20 of 22 sectors; the exceptions are Farming, Fishing, and Forestry (projected change +0.0003 pp) and Business and Financial Operations (+0.047 pp, band −0.039 to +0.051), whose scores sit near the employment-weighted mean. On CPS (raw start) it excludes zero for 0 of 22. The bands exclude sector noise and specification uncertainty. They do not cover the disagreement between instruments.
+- **Leave-one-period-out keeps each sector's sign on OEWS for 21 of 22 sectors, and on CPS for only 1 of 22.** The OEWS exception is Farming, Fishing, and Forestry (range −0.0018 to +0.0006 pp, around a point estimate of +0.0003). On CPS every sector's range crosses zero except Business and Financial Operations (−0.024 to −0.006 pp): dropping a single period moves CPS's Office and Administrative Support projection anywhere from −1.92 to +3.23 pp, against a point estimate of +2.04. Before weighting, CPS kept 20 of 22 signs; with an AI term that is no longer significant, which period is dropped now decides the CPS projection's direction. No leave-one-period-out range was computed for β_AI itself, which rests on three periods.
+- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −3.83 to −4.47 pp on OEWS and +1.45 to +2.04 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
 
-Allocated to occupations (OEWS only, 770 occupations), the share of scored employment in Bounded-dominant occupations is 67.95%, 67.65% or 67.52% by May 2030 (linear, Gompertz, logistic), against 70.44% in May 2025. This happens because Bounded-dominant occupations are concentrated in sectors the OEWS projection shrinks. The allocation shows no movement of workers between occupations, and the CPS projection would reverse it.
+Allocated to occupations (OEWS only, 770 occupations), the share of scored employment in Bounded-dominant occupations is 66.93%, 66.45% or 66.25% by May 2030 (linear, Gompertz, logistic), against 70.44% in May 2025. This happens because Bounded-dominant occupations are concentrated in sectors the OEWS projection shrinks. The allocation shows no movement of workers between occupations, and the CPS projection would reverse it.
 
 **Reading.**
-- **Under OEWS's AI-term estimate,** the projection lowers Office and Administrative Support's employment share by about three points by 2030, with total employment held fixed.
-- **Under CPS's estimate,** it raises that share by a similar amount.
+- **Under OEWS's AI-term estimate,** which is significant, the projection lowers Office and Administrative Support's employment share by about four and a half points by 2030, with total employment held fixed.
+- **Under CPS's estimate,** which is not significant, it raises that share by about two points, and leave-one-period-out spans both signs.
 
-Both outcomes are conditional on an AI term identified by three periods and applied far beyond its estimation range. Which instrument's AI-era slope is right matters far more than which scenario is chosen, and current data cannot settle it.
+Both outcomes are conditional on an AI term identified by three periods and applied far beyond its estimation range. Weighting has made the OEWS term stronger and the CPS term weaker, but the instruments still disagree in sign, and which instrument's AI-era slope is right matters far more than which scenario is chosen. Current data cannot settle it.
 
 ### Limitations
 
 - **β_AI rests on three AI-era periods per instrument.** On both instruments one of them overlaps post-COVID rehiring. The AI effect is assumed linear in adoption.
-- **Adoption is extrapolated** three to four times beyond its estimation range, and the projected 2030 slopes lie outside the historical range on both instruments.
+- **Adoption is extrapolated** three to four times beyond its estimation range. The projected 2030 slope lies above the historical range on OEWS, and on CPS below every ordinary year, inside the range only because of the 2002→2003 seam period.
 - **CPS classification seams are kept** in CPS Stage 2 without a sensitivity row.
 - **Scores are fixed** at the 2025 penetration pattern.
 - **Projection skill is unmeasured.** No rolling-origin backtest against naive baselines was run. Leave-one-period-out measures stability, not accuracy.

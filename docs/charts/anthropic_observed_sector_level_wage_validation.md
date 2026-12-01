@@ -1,9 +1,5 @@
 # Anthropic Observed Exposure: Sector-Level Wage Validation
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **File:** `anthropic_observed_sector_level_wage_validation.png`
 
 ![Anthropic Observed Sector-Level Wage Validation](images/anthropic_observed_sector_level_wage_validation.png)
@@ -16,34 +12,38 @@ Same layout as `anthropic_observed_sector_level_employment_validation.png` but w
 
 | Period | r | p |
 |--------|---|---|
-| 2022→2023 | −0.442 | 0.040 |
-| 2023→2024 | −0.484 | 0.022 |
-| 2024→2025 | +0.190 | 0.397 |
-| Composite | −0.502 | 0.017 |
+| 2022→2023 | −0.293 | 0.186 |
+| 2023→2024 | −0.499 | 0.018 |
+| 2024→2025 | −0.069 | 0.761 |
+| Composite | −0.476 | 0.025 |
+
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.442 (p = 0.040), −0.484 (p = 0.022), +0.190, −0.502 (p = 0.017).
 
 ## Sectors with high observed coverage had the weakest median-wage growth
 
-Measured against each major group's own median wage, this is the one sector-level wage result in the pipeline that is significant and robust: the composite r = −0.502 (p = 0.017) stays between −0.45 and −0.63 (all p ≤ 0.040) when any single sector is dropped, and two of the three annual periods are significant on their own. The direction is the hypothesised one for a gross coverage measure.
+Measured against each major group's own median wage, this is the strongest sector-level wage result in the pipeline, and it is weaker than it looked unweighted. The composite r = −0.476 (p = 0.025) stays negative when any single sector is dropped (−0.406 to −0.739), but 3 of the 22 deletions take it above p = 0.05 — Business and Financial Operations (p = 0.068), Sales and Related (p = 0.065) and Food Preparation (p = 0.054) — and only one of the three annual periods, 2023→24, is significant on its own. The direction is the hypothesised one for a gross coverage measure.
 
 The sectors with the highest observed coverage — Computer and Mathematical (35%), Office and Administrative Support (34%), Business and Financial (29%), Sales (27%), Legal (21%), Arts and Media (18%), Education (18%) — all posted composite median-wage growth of 5% to 16% over 2022→25, against 16% to 19% for Construction, Production, Installation and Repair, Food Preparation, Management, and Architecture and Engineering.
 
 ## How much of this is the post-COVID recovery
 
-Part. The sectors with the lowest coverage are physical and care occupations that were wage-suppressed during COVID and recovered first, and the 2022→23 period carries that catch-up. But excluding the six most obvious recovery sectors (Construction, Production, Personal Care, Food Preparation, Installation and Repair, Healthcare Support) leaves the 2022→23 correlation at r = −0.322 and the composite at r = −0.421 (p = 0.105) — attenuated, not gone. The remaining relationship is low wage growth in the high-coverage knowledge sectors themselves, which the recovery story does not explain.
+Most of it. The sectors with the lowest coverage are physical and care occupations that were wage-suppressed during COVID and recovered first, and the 2022→23 period carries that catch-up. Excluding the six most obvious recovery sectors (Construction, Production, Personal Care, Food Preparation, Installation and Repair, Healthcare Support) leaves the composite at r = −0.261 (p = 0.33, n = 16) and the 2022→23 correlation at +0.071 (p = 0.79). What remains is weak and not significant; this page no longer reads it as a relationship the recovery story fails to explain.
+
+An earlier version of this page gave −0.421 and −0.322 for the same exclusion, unweighted. Recomputed unweighted on the current data with the sector scores and growth the chart uses, the exclusion gives −0.327 and −0.194; the earlier figures could not be reproduced, so they are not carried forward. Measured 2026-12-01.
 
 ## The Eloundou measure does not share this result
 
 | Period | Eloundou wage r | Anthropic observed wage r |
 |--------|----------------|--------------------------|
-| 2022→2023 | −0.394 | −0.442 * |
-| 2023→2024 | −0.333 | −0.484 * |
-| 2024→2025 | +0.298 | +0.190 |
-| Composite | −0.345 | −0.502 * |
+| 2022→2023 | −0.308 | −0.293 |
+| 2023→2024 | −0.425 * | −0.499 * |
+| 2024→2025 | +0.055 | −0.069 |
+| Composite | −0.416 † | −0.476 * |
 
-(* p<0.05)
+(† p<0.10, * p<0.05)
 
-Both measures assign low scores to physical sectors, so both pick up the recovery confound in 2022→23. Only observed coverage — what AI is actually being used for, rather than what it theoretically could do — carries a signal beyond it. See `eloundou_sector_level_wage_validation.md`.
+Weighted, the two measures now give nearly the same result: both are significant in 2023→24 only, the composite differs by 0.06, and with the six recovery sectors excluded neither is significant (−0.099 for Eloundou, −0.261 for observed coverage). Both assign low scores to physical sectors and so both pick up the recovery confound. The earlier reading — that only observed coverage carries a signal beyond it — does not survive weighting. See `eloundou_sector_level_wage_validation.md`.
 
 ## What this means for the wage validation
 
-Neither demand-type model has a sector-level wage signal (`sector_level_wage_validation.md`, `dynamic_sector_level_wage_validation.md`), so the demand-type discount discards wage information the underlying coverage measure carries. Whether the coverage–wage relationship is AI-driven or a composition effect of knowledge-sector wage cycles cannot be settled at n = 22; the 2024→25 sign flip to weakly positive is worth watching in future releases.
+Neither demand-type model has a sector-level wage signal (`sector_level_wage_validation.md`, `dynamic_sector_level_wage_validation.md`). The coverage measures' weak one is mostly the post-COVID recovery, so it is not evidence that the demand-type discount throws away wage information. Whether any AI-driven coverage–wage relationship remains beneath the recovery cannot be settled at n = 22.

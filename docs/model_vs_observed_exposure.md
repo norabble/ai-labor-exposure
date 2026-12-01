@@ -21,7 +21,7 @@ composite — per `framework.md` § How correlations are weighted, so it describ
 the typical worker's occupation or sector rather than the typical occupation or
 sector. All figures were measured 2026-12-01 from the validate stage; the
 occupation-level tables below are computed on the same merge the validate stage
-uses, with `weighted_stats.weighted_pearson`. Where weighting changed a reading,
+uses, with the validate stage's outlier trim (`_clean`) and `weighted_stats.weighted_pearson`. Where weighting changed a reading,
 the unweighted figure is given beside it.
 
 ### Read the sign before the magnitude
@@ -64,13 +64,13 @@ prediction within a sector.
 
 Both are gross measures, so the correct sign is **negative**.
 
-**All occupations (n = 754):**
+**All occupations (n = 753–754):**
 
 | Period | Rebound-adjusted r | Observed coverage r |
 |--------|-------------------:|--------------------:|
 | 2022→2023 | **−0.199*** | −0.120*** |
 | 2023→2024 | **−0.222*** | −0.179*** |
-| 2024→2025 | **−0.191*** | −0.141*** |
+| 2024→2025 | **−0.200*** | −0.147*** |
 | Composite | **−0.268*** | −0.192*** |
 
 **Occupations with non-zero AI penetration only (n = 397):**
@@ -102,7 +102,7 @@ gainers should grow). Computed on the 770-occupation merge between
 |--------|-------------------------:|--------------------------------------:|
 | 2022→2023 | +0.250*** | +0.330*** |
 | 2023→2024 | +0.287*** | +0.339*** |
-| 2024→2025 | +0.261*** | +0.339*** |
+| 2024→2025 | +0.276*** | +0.339*** |
 | Composite | **+0.344*** | **+0.399*** |
 
 (The displaced subset restricts to occupations with `gross_displacement > 0`,
@@ -179,7 +179,11 @@ significant in every period from 2023 onward. The explicit conservation
 constraint — routing displaced labor into sectors with Unbounded or Adversarial
 capacity — is what sharpens the diffuse "Unbounded sectors grow" tendency that
 observed coverage only hints at. One sector carries much of it: dropping Office
-and Administrative Support leaves r = +0.435 (p = 0.0485).
+and Administrative Support leaves the dynamic model at r = +0.435 (p = 0.0485).
+The rebound-adjusted result rests on that sector entirely — without it the
+composite is −0.013 (p = 0.96, n = 21) and no AI-era period is significant — so
+its sector-level significance says the model identifies clerical work, not that
+it ranks the other 21 sectors.
 
 ### Confound: pre-existing sector composition
 
@@ -289,7 +293,7 @@ both *what* you are predicting and at *what level of aggregation*.
 
 | | Occupation level | Sector level |
 |--------------|------------------------------------------|----------------------------------|
-| **Employment** | All three significant; dynamic strongest (+0.34 composite), rebound-adjusted beats observed in every row; almost all of it between sectors (sector-adjusted p ≈ 0.09) | **Dynamic net change (+0.72)** — strongest signal in the project; one-sector dependent. Rebound-adjusted also significant (−0.55) |
+| **Employment** | All three significant; dynamic strongest (+0.34 composite), rebound-adjusted beats observed in every row; almost all of it between sectors (sector-adjusted p ≈ 0.09) | **Dynamic net change (+0.72)** — strongest signal in the project; one-sector dependent but survives its removal. Rebound-adjusted also significant (−0.55), but only through Office and Administrative Support |
 | **Wages** | No predictor at its hypothesised sign: observed coverage null, rebound-adjusted positive | Observed AI task coverage, weakly (composite r = −0.48, p = 0.025; mostly the post-COVID recovery); demand-type models null |
 
 Takeaways:

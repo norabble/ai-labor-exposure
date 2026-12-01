@@ -432,8 +432,9 @@ Administrative Support comes within 0.002 of it, and it is the only removal that
 moves r by more than 0.04: without it r falls from +0.715 to +0.435, and every
 other deletion leaves r between +0.700 and +0.746. It sits alone in the
 lower-left of the scatter: the most negative sector score by a wide margin, the
-largest employment weight, and the only large sector with negative composite
-growth. Weighting by employment makes the result lean on it more, not less:
+largest employment weight, and the steepest composite decline of any large
+sector (−4.9%; Production, the only other large sector to shrink, fell 2.0%).
+Weighting by employment makes the result lean on it more, not less:
 removing it costs 0.280 of r weighted against 0.165 unweighted, because the
 sector that carries the result is also the largest. It should be read as the core of the finding rather than as
 an outlier — clerical work is where the model's mechanism (high penetration,
@@ -451,7 +452,7 @@ The two models are complementary:
 | Unbounded treatment | Small positive exposure (0.3×penetration) | Absorption sink |
 | Adversarial treatment | Near-zero exposure (0.1×penetration) | Absorption sink alongside Unbounded; its 0.1×penetration still counts as displacement |
 | Conservation | None | Sums to zero — a normalization, not an assumption |
-| Validated at sector level (weighted, n = 22) | every AI-era period and the composite (r = −0.495 to −0.552, p ≤ 0.019) | every AI-era period and the composite (r = +0.604 to +0.715, p ≤ 0.0029); jackknife range +0.435 to +0.746 |
+| Validated at sector level (weighted, n = 22) | every AI-era period and the composite (r = −0.495 to −0.552, p ≤ 0.019), but only through Office and Administrative Support: without it the composite is −0.013 (p = 0.96) | every AI-era period and the composite (r = +0.604 to +0.715, p ≤ 0.0029); jackknife range +0.435 to +0.746 |
 
 The rebound-adjusted model identifies *which occupations are under structural
 pressure*; the dynamic model identifies *where net labor flows* under a

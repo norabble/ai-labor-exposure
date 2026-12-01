@@ -1,9 +1,5 @@
 # Sector-Adjusted Employment and Wage Growth
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **Files:** `sector_adjusted_employment_growth.png`, `sector_adjusted_wage_growth.png`
 
 ![Sector-Adjusted Employment Growth](images/sector_adjusted_employment_growth.png)
@@ -36,7 +32,16 @@ A positive residual means the occupation outperformed its sector peers; a negati
 
 ## Interpreting the correlation statistics
 
-Each subplot shows a Pearson r and p-value for the rebound-adjusted exposure score vs. the growth residual in that period. A small r (close to zero) with a high p-value means the model's occupation-specific prediction is not showing up in the BLS data.
+Each subplot shows an employment-weighted Pearson r and p-value for the rebound-adjusted exposure score vs. the growth residual in that period, weighted by start-of-period employment (2022 for the composite). Measured 2026-12-01, n = 755–771 occupations per panel:
+
+| Period | Employment residual r (p) | Wage residual r (p) |
+|--------|---------------------------|---------------------|
+| 2022→2023 | −0.037 (0.31) | +0.007 (0.86) |
+| 2023→2024 | −0.057 (0.11) | +0.078 (0.032) |
+| 2024→2025 | −0.023 (0.53) | −0.010 (0.78) |
+| Composite | −0.061 (0.091) | +0.035 (0.34) |
+
+Against raw growth the same score reads −0.195 to −0.261 on employment, every period p < 0.0001; the residual keeps 12% to 26% of that by period, and none of it significantly. Unweighted, the employment composite residual was −0.079 (p = 0.028), the one significant cell. A small r (close to zero) with a high p-value means the model's occupation-specific prediction is not showing up in the BLS data. The one significant cell, a positive 2023→2024 wage residual, has the opposite of the hypothesised sign and is not read as a finding.
 
 There are several plausible explanations:
 
@@ -46,4 +51,4 @@ There are several plausible explanations:
 
 **The model or data could be wrong.** The demand type classifications rest on assumptions about which tasks are Bounded vs. Unbounded. If those labels are systematically off for large occupations, the model's occupation-level predictions may not reflect reality even in the long run. Similarly, the Eloundou et al. exposure estimates and Anthropic penetration scores are imperfect proxies for actual AI adoption depth.
 
-**Signal lives at the sector level, not the occupation level.** The rebound-adjusted model finds no significant correlation at the sector level either (see `sector_level_validation.md`, composite r = −0.247, p = 0.267). However, the dynamic equilibrium model — which models where displaced labor flows, not just how much is displaced — does find a significant sector-level employment signal (r = +0.509, p = 0.015 for composite; r = +0.53 and +0.48, p < 0.05, in 2023→24 and 2024→25; leave-one-sector-out range +0.34 to +0.59). The occupation-level null shown here and the dynamic model's sector-level signal together define the resolution limit of the current approach: sector-level demand type composition is predictive; occupation-specific effects within a sector are not yet detectable in BLS data. See `dynamic_sector_level_employment_validation.md` for the per-year sector results.
+**Signal lives at the sector level, not the occupation level.** The rebound-adjusted model is significant at the sector level (see `sector_level_validation.md`, composite r = −0.552, p = 0.0077), but only through Office and Administrative Support — without it the composite is −0.013 (p = 0.96). The dynamic equilibrium model — which models where displaced labor flows, not just how much is displaced — finds a stronger sector-level employment signal that survives that deletion (r = +0.715, p = 0.0002 for composite; r = +0.604 to +0.691, p ≤ 0.003, in every year; leave-one-sector-out range +0.435 to +0.746). The occupation-level null shown here and the dynamic model's sector-level signal together define the resolution limit of the current approach: sector-level demand type composition is predictive; occupation-specific effects within a sector are not yet detectable in BLS data. See `dynamic_sector_level_employment_validation.md` for the per-year sector results.

@@ -6,7 +6,7 @@
 
 ## What this chart shows
 
-**The two panels project opposite moves.** OEWS and CPS estimate the AI-era change in the score's slope with opposite signs, so they project the same sectors moving in opposite directions. Only the OEWS term is significant (p = 0.0001, against p = 0.10 for CPS). Both apply that AI term at about four times the highest adoption it was estimated on.
+**The two panels project opposite moves.** OEWS and CPS estimate the AI-era change in the score's slope with opposite signs, so they project the same sectors moving in opposite directions. Only the OEWS term is nominally significant (p = 0.0001, against p = 0.10 for CPS); both are identified by three AI-era periods, so the nominal p overstates the evidence for either. Both apply that AI term at about four times the highest adoption it was estimated on.
 
 This is each sector's projected change in employment share, in percentage points, from the start date to 2030. It uses the reference scenario: steady unemployment and logistic AI adoption. Sectors are ordered by the OEWS projection, and the two panels share that order.
 

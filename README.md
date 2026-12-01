@@ -31,19 +31,20 @@ employment.** The dynamic equilibrium model's signed `net_employment_change`
 score correlates with actual BLS sector employment growth at **r = +0.715
 (p = 0.0002)** economy-wide, and **r = +0.604, +0.681 and +0.691 (each
 p ≤ 0.003)** in 2022→23, 2023→24 and 2024→25 (n = 22 sectors). The result leans
-on one sector: dropping Office and Administrative Support leaves r = +0.435
-(p = 0.0485), so quote the leave-one-out range (+0.435 to +0.746) beside the
-headline. Raw "AI can do this task" coverage shows no comparable sector signal
-(Eloundou r = −0.212, n.s.), confirming that the demand-type stratification is
-doing work. **Caveat:** extending the historical baseline back to 1999 reveals
+on one sector: dropping Office and Administrative Support leaves r = +0.435, at
+the nominal p = 0.05 boundary (0.0485, unadjusted for weighting), so quote the
+leave-one-out range (+0.435 to +0.746) beside the headline. The yearly figures
+share one predicted vector, so they are not three independent results. Raw "AI
+can do this task" coverage is not significant at sector level (Eloundou
+r = −0.212); the difference from the dynamic model is not tested. **Caveat:** extending the historical baseline back to 1999 reveals
 that the dynamic model's sector signal was already present pre-2022
 (significant in 6 of 21 periods at +0.437 to +0.581, mostly in the 2010s
 recovery) — sectors with Unbounded and Adversarial demand have long grown faster,
 under earlier waves of automation as well. The AI-era values are the three
 highest in the series, modestly above the pre-AI peak (+0.581, 2017→18), and the
 cycle-controlled test in [Demand composition](#demand-composition-experimental)
-below finds an AI-era increment — but on three periods, so the acceleration this
-suggests is not yet established. The demand-type classification is a general
+below finds a nominally significant AI-era term — but on three periods, so the
+acceleration this is consistent with is not established. The demand-type classification is a general
 theory of labor-saving disruption, so a pre-AI analog is expected. Sector growth is
 measured from BLS major-group totals, so these correlations do not depend on
 which detailed SOC codes survived the 2010 and 2018 code revisions.
@@ -52,11 +53,13 @@ Occupation-level history is likewise measured on harmonized crosswalk units
 
 ![Dynamic model sector-level employment validation](docs/charts/images/dynamic_sector_level_employment_validation.png)
 
-**Demand type sharpens the displacement signal on employment.** Among
+**Demand type may sharpen the displacement signal on employment.** Among
 occupations with measured AI penetration (n = 397), the rebound-adjusted exposure
-score predicts employment decline better than raw coverage in every period
-(composite r = −0.352 vs. −0.249, both p < 0.001), and the signal is already
-present in 2022→23 (−0.274) rather than building over time. The hardest-hit
+score's correlation with employment decline exceeds raw coverage's in every
+period (composite r = −0.352 vs. −0.249, both p < 0.001), though the rows share
+predictors and no dependent-correlation test has been run, and most of it is
+between-sector. The signal is already present in 2022→23 (−0.274); three periods
+cannot show a trend. The hardest-hit
 high-exposure occupations include Computer Programmers (−16%), Technical Writers
 (−18%), and Statistical Assistants (−20%).
 
@@ -66,16 +69,17 @@ high-exposure occupations include Computer Programmers (−16%), Technical Write
 redistribution is where the structure shows up.** Weighted by employment,
 occupation-level correlations are significant (dynamic composite +0.344,
 rebound-adjusted −0.268, both p < 0.001), but against growth relative to each
-occupation's own sector they fall to +0.062 and −0.061 (p ≈ 0.09): the models sort
-sectors, not occupations within a sector. Aggregating to sectors, where the
+occupation's own sector they fall to +0.062 and −0.061 (p ≈ 0.09): almost all of
+the signal is between-sector, and no within-sector signal is detectable. Aggregating to sectors, where the
 redistribution constraint binds, is where the model earns its keep.
 
 **Wages show no AI signal from the demand-type models.** Neither model predicts
 wage growth at its hypothesised sign at either level. Observed AI coverage has a
-weak sector-level wage correlation (composite r = −0.476, p = 0.025), most of
-which is the post-COVID recovery (physical and care sectors catching up after
-pandemic labor shortages): excluding those six sectors leaves r = −0.261
-(p = 0.33).
+weak sector-level wage correlation (composite r = −0.476, p = 0.025).
+Excluding six hand-picked post-COVID recovery sectors (physical and care sectors
+that caught up after pandemic labor shortages) weakens it to r = −0.261 (p = 0.33
+at n = 16, where r ≈ 0.50 is needed), so the recovery is a plausible explanation
+for much of it, though not a measured one.
 
 ### Going deeper
 
@@ -206,7 +210,7 @@ Regressing each model's per-period sector-level fit strength on the change in un
 | change in unemployment | **+0.136, p = 0.0018** | −0.047, p = 0.252 |
 | AI era | +0.204, p = 0.089 | **+0.522, p = 0.0003** |
 
-The taxonomy has a real sector-level signal before AI, from a predictor carrying no technology data at all; its strength is strongly cyclical, while the AI model's is not; and AI penetration adds a separable, significant AI-era increment about 2.6 times the size of composition alone's, which is positive but not significant. See [docs/framework.md](docs/framework.md) § Demand Composition Model.
+The taxonomy has a positive sector-level baseline before AI, from a predictor carrying no technology data at all (nominal p, over autocorrelated periods), and its strength is strongly cyclical. The AI model's AI-era term is significant and composition alone's is not, but the difference is untested and both rest on three periods, so an AI-specific increment is consistent with the data, not established. See [docs/framework.md](docs/framework.md) § Demand Composition Model.
 
 ### Detailed occupations from IPUMS CPS (optional, local only)
 

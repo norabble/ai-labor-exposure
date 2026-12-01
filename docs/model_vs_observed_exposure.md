@@ -84,12 +84,14 @@ Both are gross measures, so the correct sign is **negative**.
 
 `*` p < 0.05, `**` p < 0.01, `***` p < 0.001
 
-The rebound-adjusted score is the stronger of the two in every row, 8 of 8, by
-0.058 to 0.123 among penetrated occupations. The gap is demand type doing real
-work: an Unbounded or Adversarial occupation with the same raw coverage as a
-Bounded one receives a lower exposure score, and that discount turns out to be
-predictively correct — those occupations are not shedding employment at the same
-rate. Unweighted, the advantage appeared only in 2024→2025 among penetrated
+The rebound-adjusted r exceeds observed coverage's in every row, 8 of 8, by
+0.058 to 0.123 among penetrated occupations. The rows share predictors and
+overlap (the composite spans the periods, the penetrated subset sits inside all
+occupations), no dependent-correlation test has been run, and most of the signal
+is between-sector, so this suggests rather than establishes that the demand-type
+discount helps: an Unbounded or Adversarial occupation with the same raw
+coverage as a Bounded one receives a lower exposure score, and those occupations
+do not appear to be shedding employment at the same rate. Unweighted, the advantage appeared only in 2024→2025 among penetrated
 occupations (−0.219 against −0.175).
 
 ### Employment — dynamic net change
@@ -113,7 +115,7 @@ sector-adjusted composite is +0.062 (p = 0.087): the model sorts occupations by
 sector well and within a sector hardly at all, which is what proportional,
 headcount-based absorption predicts (`framework.md` § Scope and limitations).
 
-## The signal is present from 2022→2023, not strengthening
+## The signal is present from 2022→2023; three periods cannot show a trend
 
 Among penetrated occupations, the rebound-adjusted employment correlation is flat
 across the AI era:
@@ -175,11 +177,12 @@ strongest predictor (rebound-adjusted). Both are significant in every AI-era
 period: dynamic +0.604, +0.681, +0.691 (p ≤ 0.003) and rebound-adjusted −0.495,
 −0.522, −0.505 (p ≤ 0.019); observed coverage is significant in none. Unweighted,
 the dynamic model was 1.8× the rebound-adjusted one and the only predictor
-significant in every period from 2023 onward. The explicit conservation
-constraint — routing displaced labor into sectors with Unbounded or Adversarial
-capacity — is what sharpens the diffuse "Unbounded sectors grow" tendency that
-observed coverage only hints at. One sector carries much of it: dropping Office
-and Administrative Support leaves the dynamic model at r = +0.435 (p = 0.0485).
+significant in every period from 2023 onward. These per-period results share
+one predicted vector and overlapping windows, so they are not independent
+results, and the gaps between predictors are not tested. One sector carries much
+of it: dropping Office and Administrative Support leaves the dynamic model at
+r = +0.435, at the nominal p = 0.05 boundary (0.0485, unadjusted for weighting;
+unweighted +0.344).
 The rebound-adjusted result rests on that sector entirely — without it the
 composite is −0.013 (p = 0.96, n = 21) and no AI-era period is significant — so
 its sector-level significance says the model identifies clerical work, not that
@@ -207,12 +210,15 @@ employment composition, and earlier waves — conventional software,
 business-process automation — should produce the same signature. What is
 specific to AI is the expectation that it will accelerate the pattern; weighted,
 the AI-era readings are consistent with acceleration, and the cycle-controlled
-test below finds an AI-era increment.
+test below finds a nominally significant AI-era term, but three periods cannot
+establish it.
 
 **The rebound-adjusted model has a pre-AI analog of the same size.** Its AI-era
 signal (−0.495 to −0.522, significant in all three periods) is matched before AI:
 it is negative in every period from 2010→11 to 2018→19, at −0.32 to −0.56, and
-significant in five of them, peaking at −0.556 in 2017→18. The
+significant in five of them, peaking at −0.556 in 2017→18 (2018→19 crosses the
+SOC 2018 level break, where Office and Administrative Support drops from 21.8M
+to 19.5M). The
 penetration-weighted displacement term identifies clerical work, and clerical
 work was shrinking long before generative AI; the AI-era readings sit inside that
 pre-AI range rather than above it. Unweighted, the pre-AI analog looked smaller
@@ -229,10 +235,11 @@ demand-type composition alone, leaves a general non-cyclical signal (intercept
 percentage point of rising unemployment, p = 0.0018) and whose AI-era term, once
 the cycle is controlled, is positive but not significant (+0.204, p = 0.089). The
 AI-penetration model, run through the same decomposition, has a larger and
-significant one (+0.522, p = 0.0003). So the pre-existing elevation recorded above
-is real, and an AI-specific increment survives it; whether part of the AI-era rise
-is the general mechanism strengthening as well cannot be separated on three
-periods.
+significant one (+0.522, nominal p = 0.0003); the difference between the two is
+not tested. So the pre-existing elevation recorded above is real, and the data
+are consistent with an AI-specific increment on top of it, but on three AI-era
+periods — one overlapping post-COVID rehiring — that increment is not
+established, and the confound stays open.
 
 ---
 
@@ -243,8 +250,8 @@ periods.
 Weighted, the earlier occupation-level wage reading does not survive. Observed
 coverage, previously the strongest wage predictor, no longer correlates with wage
 growth on the composite, and the rebound-adjusted score turns **positive** —
-higher structural exposure, higher wage growth, the opposite of its hypothesised
-sign.
+higher structural exposure, higher wage growth: a sign the model does not
+predict (it states no wage direction), read as an open question.
 
 | Metric | Rebound-adjusted r | Observed coverage r | unweighted (rebound / observed) |
 |--------|-------------------:|--------------------:|------------------:|
@@ -273,8 +280,10 @@ leave-one-sector-out subsample (−0.406 to −0.739), though 3 of the 22 deleti
 take it above p = 0.05 (Business and Financial, p = 0.068; Sales and Related,
 p = 0.065; Food Preparation, p = 0.054). Excluding the six post-COVID recovery
 sectors (Construction, Production, Personal Care, Food Preparation, Installation
-and Repair, Healthcare Support) leaves r = −0.261 (p = 0.33, n = 16), so the
-recovery in physical and care sectors accounts for much of it. Eloundou's
+and Repair, Healthcare Support), chosen by hand, weakens it to r = −0.261
+(p = 0.33 at n = 16, where r ≈ 0.50 is needed), so the recovery in physical and
+care sectors is a plausible explanation for much of it, though not a measured
+one. Eloundou's
 theoretical measure now shows a similar pattern (2023→24 r = −0.425, p = 0.048;
 composite −0.416, p = 0.054). See `anthropic_observed_sector_level_wage_validation.md`.
 
@@ -293,15 +302,16 @@ both *what* you are predicting and at *what level of aggregation*.
 
 | | Occupation level | Sector level |
 |--------------|------------------------------------------|----------------------------------|
-| **Employment** | All three significant; dynamic strongest (+0.34 composite), rebound-adjusted beats observed in every row; almost all of it between sectors (sector-adjusted p ≈ 0.09) | **Dynamic net change (+0.72)** — strongest signal in the project; one-sector dependent but survives its removal. Rebound-adjusted also significant (−0.55), but only through Office and Administrative Support |
-| **Wages** | No predictor at its hypothesised sign: observed coverage null, rebound-adjusted positive | Observed AI task coverage, weakly (composite r = −0.48, p = 0.025; mostly the post-COVID recovery); demand-type models null |
+| **Employment** | All three significant; dynamic strongest (+0.34 composite), rebound-adjusted above observed in every row (untested); almost all of it between sectors (sector-adjusted p ≈ 0.09) | **Dynamic net change (+0.72)** — strongest signal in the project; one-sector dependent, at the nominal p = 0.05 boundary without it. Rebound-adjusted also significant (−0.55), but only through Office and Administrative Support |
+| **Wages** | No predictor at its hypothesised sign: observed coverage null, rebound-adjusted positive | Observed AI task coverage, weakly (composite r = −0.48, p = 0.025; plausibly mostly the post-COVID recovery); demand-type models null |
 
 Takeaways:
 
-- **Demand type earns its keep on employment, not wages.** Both the
-  rebound-adjusted discount and the dynamic redistribution improve employment
-  prediction over raw coverage at both levels; neither helps with wages, and
-  weighted, no occupation-level predictor does.
+- **Demand type looks useful on employment, not wages.** Both the
+  rebound-adjusted discount and the dynamic redistribution correlate more
+  strongly with employment growth than raw coverage at both levels, though no
+  gap is tested; neither helps with wages, and weighted, no occupation-level
+  predictor does.
 - **Aggregation level decides how to read the model.** At occupation level the
   employment signal is real but is the sector signal at finer grain; within a
   sector none of the three predictors sorts occupations detectably. For *where

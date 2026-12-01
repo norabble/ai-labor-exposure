@@ -33,7 +33,7 @@ Every table on this page is weighted by each occupation's start-of-period employ
 
 The dynamic model has a statistically significant positive correlation with actual employment growth in all three year-over-year periods and in the composite. This is a sign flip relative to the rebound-adjusted model, which shows negative correlations (composite r = −0.261, p < 0.0001) — both are the correct sign for what they measure. Higher dynamic net employment change (more absorption relative to displacement) predicts higher actual employment growth in the BLS data.
 
-## Sector-adjusted employment growth: signal collapses to zero
+## Sector-adjusted employment growth: no detectable within-sector signal
 
 | Period | r | p | n |
 |--------|---|---|---|
@@ -42,9 +42,9 @@ The dynamic model has a statistically significant positive correlation with actu
 | 2024→2025 | +0.029 | 0.421 | 770 |
 | Composite | +0.062 | 0.087 | 770 |
 
-Once sector-level employment trends are removed, the dynamic model's correlation drops to +0.029 to +0.062 across all periods. None are significant. This diagnostic is clear: **the dynamic model's positive raw correlation with employment growth is almost entirely explained by sector composition, not occupation-specific dynamics** — the composite falls from +0.344 to +0.062.
+Once sector-level employment trends are removed, the dynamic model's correlation drops to +0.029 to +0.062 across all periods. None are significant (composite p = 0.087). **Almost all of the dynamic model's positive raw correlation with employment growth is between-sector** — the composite falls from +0.344 to +0.062 — and no within-sector signal is detectable.
 
-Unbounded-dominant sectors (Computer and Mathematical, Healthcare Practitioners, Community and Social Service) grew faster than Bounded-dominant sectors (Office and Administrative, Clerical, Farming) over 2022–2025. The model correctly predicts positive net change for Unbounded sectors and negative net change for Bounded sectors, so it appears predictive in the raw charts. But within any single sector, the model does not distinguish fast-growing from slow-growing occupations — the sector-adjusted null confirms this.
+Unbounded-dominant sectors (Computer and Mathematical, Healthcare Practitioners, Community and Social Service) grew faster than Bounded-dominant sectors (Office and Administrative, Clerical, Farming) over 2022–2025. The model correctly predicts positive net change for Unbounded sectors and negative net change for Bounded sectors, so it appears predictive in the raw charts. Within a sector, no ability to distinguish fast-growing from slow-growing occupations is detectable; the sector-adjusted null cannot rule out a small one.
 
 ## Wage growth: one period, no hypothesis behind it
 
@@ -55,7 +55,7 @@ Unbounded-dominant sectors (Computer and Mathematical, Healthcare Practitioners,
 | 2024→2025 | −0.019 | −0.012 | 755 |
 | Composite | −0.197 *** | −0.065 | 760 |
 
-(** p < 0.01, *** p < 0.001.) Unweighted, no cell reached significance (raw composite −0.015). Weighted, 2023→2024 is significantly negative raw and sector-adjusted, and it carries the raw composite; the other two periods are near zero. The dynamic model makes no wage prediction, and a negative sign — predicted gainers' wages growing more slowly — is not one it implies, so this is an open question rather than a finding. One period appearing only once the largest occupations dominate is the pattern to expect from a few large occupations with unusual 2023→24 wage growth; which ones has not been checked. The rebound-adjusted model's composite wage correlation also changes under weighting, from −0.094 to +0.076 (p = 0.037), the opposite of its hypothesised sign.
+(** p < 0.01, *** p < 0.001.) Unweighted, no cell reached significance (raw composite −0.015). Weighted, 2023→2024 is significantly negative raw and sector-adjusted, and it carries the raw composite; the other two periods are near zero. The dynamic model makes no wage prediction, and a negative sign — predicted gainers' wages growing more slowly — is not one it implies, so this is an open question rather than a finding. One period appearing only once the largest occupations dominate is the pattern to expect from a few large occupations with unusual 2023→24 wage growth; which ones has not been checked. The rebound-adjusted model's composite wage correlation also changes under weighting, from −0.094 to +0.076 (p = 0.037), the a positive sign the model does not predict (it states no wage direction), read as an open question.
 
 ## Interpreting the occupation-level null
 

@@ -20,7 +20,7 @@ This is the strongest sector-level validation result in the pipeline. Higher dyn
 
 **Wage (right panel):** r = −0.255, p = 0.253.
 
-No relationship with wage growth. The model has no wage signal at any aggregation level.
+No detectable sector-level wage relationship. At occupation level, weighted, the composite is −0.197 (p < 0.001), almost all from 2023→24, with no hypothesis behind its sign (see `dynamic_model_growth_validation.md`).
 
 ## Per-year breakdown
 
@@ -39,7 +39,7 @@ The composite masks variation across years. See `dynamic_sector_level_employment
 | 2024→2025 | +0.691 | 0.0004 |
 | Composite | +0.715 | 0.0002 |
 
-The signal is positive and statistically significant in all four of four. It is already strong in 2022→23 and rises only modestly after (+0.604 to +0.691); unweighted, 2022→23 was not significant (+0.343, p = 0.119), which an earlier version of this page read as a strengthening effect. See the confound note below before treating any of it as specifically AI-attributable.
+The signal is positive and nominally significant in each period and the composite. These share one predicted vector and overlapping windows, so they are not four independent results. It is already strong in 2022→23 and rises only modestly after (+0.604 to +0.691); unweighted, 2022→23 was not significant (+0.343, p = 0.119), which an earlier version of this page read as a strengthening effect. See the confound note below before treating any of it as specifically AI-attributable.
 
 ### Wage correlations by period
 
@@ -61,7 +61,7 @@ Small, mixed in sign, and never significant. See `dynamic_sector_level_wage_vali
 | 2024→2025 | −0.505 | 0.017 | +0.691 | 0.0004 |
 | Composite | −0.552 | 0.0077 | +0.715 | 0.0002 |
 
-Both models are significant at the correct sign in every period; the dynamic model is the stronger in all four, by 0.11 to 0.19 in |r|. The signs differ because the measures differ: the rebound model predicts that high-exposure sectors (Bounded-dominant) grow less, while the dynamic model predicts that net-gaining sectors (Unbounded-dominant) grow more. The BLS data supports both directions. Unweighted, the rebound model was significant only in 2023→24.
+Both models are nominally significant at the correct sign in every period, and the dynamic model's |r| is larger in all four, by 0.11 to 0.19 (the differences are not tested; the rows share one predicted vector per model and overlapping windows). The signs differ because the measures differ: the rebound model predicts that high-exposure sectors (Bounded-dominant) grow less, while the dynamic model predicts that net-gaining sectors (Unbounded-dominant) grow more. The BLS data supports both directions. Unweighted, the rebound model was significant only in 2023→24.
 
 ## What drives the positive employment correlation
 
@@ -73,7 +73,7 @@ The key sectors populating the upper-right of the employment panels are:
 
 Sectors in the lower-left include:
 
-- **Office and Administrative Support** (large bubble, negative net change): The largest single source of Bounded displacement in the model. It grew modestly in BLS data but at a lower rate than Unbounded sectors — appearing consistently below the regression line.
+- **Office and Administrative Support** (large bubble, negative net change): The largest single source of Bounded displacement in the model. Its employment fell 4.9% over 2022→25, the steepest decline of any large sector.
 - **Arts, Design, Entertainment, Sports, and Media**: Adversarial-dominant, near-zero net change; mixed actual growth performance.
 - **Farming, Fishing, and Forestry**: Bounded, small negative net change; weak actual growth.
 
@@ -91,11 +91,11 @@ Sectors in the lower-left include:
 | *(18 others)* | +0.71 to +0.75 | ≤ 0.0003 |
 | Healthcare Support | +0.746 | 0.0001 |
 
-No single deletion takes the result above p = 0.05, but removing Office and Administrative Support comes within 0.002 of it, and it is the only deletion that moves r by more than 0.04 (+0.715 to +0.435). A correlation on 22 points with one point far from the rest is partly a measurement of that point, so the headline r should be quoted with its jackknife range beside it. That said, clerical work is exactly where the model's mechanism is most visible — high penetration, almost entirely Bounded, employment falling since 2016 — so its influence is the finding, not a nuisance.
+No single deletion takes the result above nominal p = 0.05, but removing Office and Administrative Support reaches the boundary (p = 0.0485, unadjusted for weighting; unweighted +0.344, p = 0.126), and it is the only deletion that moves r by more than 0.04 (+0.715 to +0.435). A correlation on 22 points with one point far from the rest is partly a measurement of that point, so the headline r should be quoted with its jackknife range beside it. That said, clerical work is exactly where the model's mechanism is most visible — high penetration, almost entirely Bounded, employment falling since 2016 — so its influence is the finding, not a nuisance.
 
 ## Relationship to occupation-level null
 
-The sector-level r = +0.715 coexists with occupation-level sector-adjusted r of +0.029 to +0.062, none significant (see `dynamic_model_growth_validation.md`). This combination means: the model correctly identifies which sectors gained or lost labor, but within any sector it cannot distinguish which specific occupations outperformed their peers. The sector-level signal is real; the occupation-level signal is not yet detectable.
+The sector-level r = +0.715 coexists with occupation-level sector-adjusted r of +0.029 to +0.062, none significant (see `dynamic_model_growth_validation.md`). This combination means: the model correctly identifies which sectors gained or lost labor, but within any sector it cannot distinguish which specific occupations outperformed their peers. The sector-level signal is real; no within-sector occupation-level signal is detectable.
 
 This is the expected pattern for a model that redistributes labor via sector-level absorption capacity rather than occupation-specific adjacency. Strengthening the occupation-level prediction would require a more granular absorption mechanism that routes displaced workers toward skill-adjacent Unbounded occupations rather than all Unbounded occupations proportionally.
 
@@ -111,11 +111,12 @@ no-equilibrium model in which displaced labor vanishes — drops to r = +0.600
 (p = 0.0031), below every rate from 0.05× to 5×.
 
 That is the comparison the dynamic model exists to make, so it is worth stating
-directly: **the naive no-equilibrium assumption fits worse than letting displaced
-labor go somewhere, but it does not lose the signal** — and the opposite extreme,
-where reabsorption swamps displacement, fits worse still (+0.497 at 100×).
-Unweighted, multiplier 0 was the worst point on the curve and the only one in the
-plotted range to lose significance. See `framework.md`
+directly: **the naive no-equilibrium assumption reads lower than letting displaced
+labor go somewhere, but not distinguishably so, and it does not lose the
+signal** — even the widest gap on the curve, against the pure-composition extreme
+(+0.497 at 100×), fails Steiger's test (p = 0.11). Unweighted, multiplier 0 was
+the worst point on the curve and the only one in the plotted range to lose
+significance. See `framework.md`
 § Robustness to the equilibration rate for the full sweep, and
 `data/output/equilibration_sensitivity.csv` for the generated table.
 
@@ -125,4 +126,4 @@ Extending the BLS baseline to 1999 (see `model_signal_over_time.md`) reveals tha
 
 The AI-era values (+0.604, +0.681, +0.691) are the three highest in the series, modestly above the pre-AI peak (+0.581); unweighted they sat inside the pre-AI range. A pre-AI signal is the expected shape for a general theory of labor-saving disruption — earlier waves of automation should leave the same signature. The cycle decomposition in `framework.md` § Demand Composition Model finds a significant AI-era increment (+0.522, p = 0.0003) on three periods, which is consistent with acceleration but cannot yet establish it.
 
-**The rebound-adjusted model has a pre-AI analog of the same size.** Its r is negative in every period from 2010→11 to 2018→19, at −0.32 to −0.56 and significant in five of them, as Office and Administrative Support employment was already falling; its AI-era values (−0.495 to −0.522) sit inside that range. The displacement term identifies clerical work, which was shrinking long before generative AI.
+**The rebound-adjusted model has a pre-AI analog of the same size.** Its r is negative in every period from 2010→11 to 2018→19, at −0.32 to −0.56 and significant in five of them (2018→19 crosses the SOC 2018 level break, where Office and Administrative Support drops from 21.8M to 19.5M), as Office and Administrative Support employment was already falling; its AI-era values (−0.495 to −0.522) sit inside that range. The displacement term identifies clerical work, which was shrinking long before generative AI.

@@ -58,6 +58,6 @@ This is a material change from the previous model version. Before Adversarial sh
 
 ## Comparison with occupation-level and OEWS sector-level results
 
-The occupation-level rebound-adjusted validation (n = 397 penetrated occupations, 2024→2025 OEWS, employment-weighted) finds r = −0.296 (p < 0.001) — significant because of the larger sample. The dynamic model's sector-level OEWS validation finds r = +0.715 (p = 0.0002) at n = 22 sectors — stronger because it uses four years of OEWS data per sector, not a single short CPS window.
+The occupation-level rebound-adjusted validation (n = 397 penetrated occupations, 2024→2025 OEWS, employment-weighted) finds r = −0.296 (p < 0.001) — significant because of the larger sample. The dynamic model's sector-level OEWS validation finds r = +0.715 (p = 0.0002) at n = 22 sectors. That is a different instrument and window (four years of OEWS data, against one short CPS window), so the two are not compared in level.
 
 These charts are best read as a descriptive extension of the time series — showing the broad direction by group since OEWS ends — rather than as a validation. The OEWS-based charts ([dynamic_sector_level_employment_validation.md](dynamic_sector_level_employment_validation.md), [sector_level_employment_validation.md](sector_level_employment_validation.md)) remain the more reliable test.

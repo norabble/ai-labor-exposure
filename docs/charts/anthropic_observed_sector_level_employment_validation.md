@@ -31,7 +31,7 @@ weaker employment growth.
 
 **The x-axis range is narrower than Eloundou's.** Observed coverage is capped by what tasks have actually appeared in Claude conversations — most sectors cluster between 5% and 30%, compared to Eloundou's 30–65% range. This compression limits the statistical leverage of the x-axis.
 
-**There is no emerging trend.** Unweighted, 2022→23 read near zero (−0.025) and an earlier version of this page took the later negative values as a signal emerging after 2022. Weighted, 2022→23 is already −0.330, and the measure was already negative in all ten non-COVID periods from 2010→11 to 2021→22 (−0.206 to −0.409, none significant; see `model_signal_over_time.md`); the AI-era values are not a new pattern.
+**The AI-era values do not stand out from the decade before.** Unweighted, 2022→23 read near zero (−0.025) and an earlier version of this page took the later negative values as a signal emerging after 2022. Weighted, 2022→23 is already −0.330, and the measure was already negative in all ten non-COVID periods from 2010→11 to 2021→22 (−0.206 to −0.409, none significant; see `model_signal_over_time.md`). Three AI-era periods cannot establish whether its AI-era values (−0.330 to −0.416) are a new pattern; the era comparison's difference is −0.275 (nominal Welch p = 0.0001, descriptive only).
 
 **Office and Administrative Support is the whole of the slope.** The large Bounded red bubble (observed coverage ~34%) is one of four sectors whose total employment fell over 2022→25, and the largest of them. Without it the composite is −0.046 (p = 0.84, n = 21) and 2023→24 is −0.140 (p = 0.54) — the same one-sector dependence as the rebound-adjusted model.
 
@@ -56,5 +56,5 @@ On that reading, the Anthropic observed model sits between Eloundou (no signal)
 and the dynamic model (strong signal). It is in the hypothesised direction and a
 little weaker than the rebound-adjusted model, which reaches p < 0.05 where
 observed coverage does not; both rest on Office and Administrative Support. The
-dynamic model is significant at both horizons and keeps r = +0.435 without that
-sector.
+dynamic model is nominally significant at both horizons and keeps r = +0.435
+without that sector, at the p = 0.05 boundary.

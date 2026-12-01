@@ -56,17 +56,19 @@ earlier waves of automation too.
 2024→25 the dynamic model's r is +0.604 (p = 0.0029), +0.681 (p = 0.0005) and
 +0.691 (p = 0.0004) — the three highest values in 1999→2025, above the pre-AI
 peak of +0.581 in 2017→18. The signal was already there; the AI era sits a
-little above it, three significant years in a row. Unweighted, the AI-era values
-sat inside the pre-AI range. Whether the margin is an AI acceleration is for the
-cycle decomposition in `docs/framework.md` § Demand Composition Model, which
-finds a significant AI-era term on three periods (+0.522, p = 0.0003).
+little above it. Unweighted, the AI-era values sat inside the pre-AI range. The
+cycle decomposition in `docs/framework.md` § Demand Composition Model finds an
+AI-era term of +0.522 (nominal p = 0.0003), but it rests on the same three
+periods, so the margin is consistent with acceleration and does not establish
+it.
 
 **The rebound-adjusted model has a pre-AI analog of the same size.** The blue
 line is near zero or weakly positive through 2009→10, then turns negative — the
 correct sign for a gross displacement measure — in every period from 2010→11 to
 2018→19, at −0.324 to −0.556, significant in five of them (2011→12 to 2014→15,
 and 2017→18 at −0.556), while Office and Administrative Support employment was
-already falling. The AI-era readings (−0.495, −0.522, −0.505, all significant)
+already falling (2018→19 crosses the SOC 2018 level break, where that sector
+drops from 21.8M to 19.5M). The AI-era readings (−0.495, −0.522, −0.505, all significant)
 sit inside that range, not beyond it, and all of them, like the composite, rest
 on Office and Administrative Support (see `sector_level_employment_validation.md`).
 The penetration-weighted term identifies clerical work, and clerical work was
@@ -97,7 +99,8 @@ labor-saving disruption.
 
 The **rebound-adjusted model** shows a pre-AI analog as large as its AI-era
 reading: −0.324 to −0.556 from 2010→11 to 2018→19, against −0.495 to −0.522 in
-the AI era. It is the clerical-displacement term, visible before and after
+the AI era (2018→19 crosses the SOC 2018 level break, where Office and
+Administrative Support drops from 21.8M to 19.5M). It is the clerical-displacement term, visible before and after
 generative AI, and it rests on Office and Administrative Support. The CPS panel
 puts the same model at the *opposite* sign at four of five 2025→2026 endpoints
 (see [The CPS panel](#the-cps-panel-2025-2026)), though the CPS values are not
@@ -106,9 +109,9 @@ significant, so they do not overturn the OEWS result.
 The **observed AI coverage** model is mostly weakly positive before 2010 and negative
 from 2010→11 on (−0.206 to −0.409), never significant, with AI-era values of
 −0.330 to −0.416 — behaving like the rebound-adjusted model without the
-demand-type discount. Its AI-era negative values are weaker than the
-rebound-adjusted model's, consistent with the demand-type classification adding
-predictive value beyond raw coverage alone.
+demand-type discount. Its AI-era negative values are smaller in size than the
+rebound-adjusted model's; the difference is not tested, and both rest on Office
+and Administrative Support.
 
 ## The CPS panel (2025→2026)
 
@@ -165,8 +168,8 @@ No model is significant at any endpoint month (smallest p = 0.098).
 **The dynamic model does not reproduce on CPS.** Across the five endpoint months
 of the one 2025→2026 span, r ranges from −0.021 to +0.362 (the correct sign at
 four of five), and none is significant at n = 22 (smallest p = 0.098). The range
-is endpoint sensitivity, not five tests, and all five sit below its AI-era OEWS
-values (+0.604 to +0.691). This changed when Adversarial share was added to absorption
+is endpoint sensitivity, not five tests. The CPS panel is a separate instrument
+and is not compared in level with the OEWS line. This changed when Adversarial share was added to absorption
 capacity: the previous model version read +0.24, +0.37 and +0.48 (p = 0.023)
 here (endpoints of the same span; the one significant value is a single endpoint of it), and the Adversarial-heavy sectors whose scores rose — Legal, Sales,
 Protective Service, Management — fit their 2022→2025 OEWS growth better but

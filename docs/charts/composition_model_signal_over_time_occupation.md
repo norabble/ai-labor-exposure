@@ -22,13 +22,16 @@ Each period's r is weighted by each unit's start-of-period employment; measured
 2026-12-01 from `composition_cycle_decomposition_occupation.csv` (n = 24 periods)
 and the composition stage's console output.
 
-**The general, non-cyclical baseline survives at occupation level.** The
-composition-only intercept is +0.115 (p < 0.0001) with a cyclical term of +0.081
-(p < 0.0001), from a predictor carrying no technology data at all. The sector-level
-result is not an artifact of aggregating to 22 groups.
+**The baseline is also positive at occupation level.** The composition-only
+intercept is +0.115 (nominal p < 0.0001) with a cyclical term of +0.081 (nominal
+p < 0.0001), from a predictor carrying no technology data at all. Harmonized
+units carry their sector's composition, so this includes the between-sector
+signal and does not by itself show a within-sector mechanism.
 
-**So does the AI-specific increment.** Weighted, the two levels agree in sign on
-every score's AI-era term:
+**The AI-era terms take the same signs at both levels.** Weighted, the two levels
+agree in sign on every score's AI-era term. Occupation units carry their
+sector's composition and both levels rest on the same three AI-era periods, so
+this agreement is not independent confirmation of an AI-specific increment:
 
 | Score | sector `ai_era` | occupation `ai_era` |
 |---|---:|---:|
@@ -38,9 +41,9 @@ every score's AI-era term:
 | `observed_exposure` | −0.334 (p = 0.0072) | −0.188 (p = 0.0003) |
 
 The dynamic redistribution model's AI-era premium — the strongest AI-specific
-result in the project at sector level — **is also present at occupation level**
-(+0.234, p = 0.0004), as are the two gross exposure measures', at the correct
-negative sign. Composition-only's is positive and not significant at either
+result in the project at sector level — is also nominally significant at
+occupation level (+0.234, p = 0.0004), as are the two gross exposure measures',
+at the correct negative sign. Composition-only's is positive and not significant at either
 level.
 
 Unweighted, the dynamic model's occupation-level premium was absent (+0.011,
@@ -55,10 +58,10 @@ limitation is tested by removing it, and the sector-adjusted validation still
 finds no within-sector signal (composite +0.062, p = 0.087; see
 `dynamic_model_growth_validation.md`).
 
-**Magnitudes are uniformly smaller than at sector level.** Each occupation-level
-`ai_era` term above is 45% to 56% of its sector-level counterpart. Expected:
-sector means average away idiosyncratic occupation-level noise, which raises r
-without adding information. Compare within a level, never across.
+**Magnitudes are uniformly smaller than at sector level.** Expected: sector
+means average away idiosyncratic occupation-level noise, which raises r without
+adding information. Levels with different n are not compared in magnitude;
+compare within a level, never across.
 
 ## Reading cautions
 

@@ -27,7 +27,7 @@ The sectors with the highest observed coverage — Computer and Mathematical (35
 
 ## How much of this is the post-COVID recovery
 
-Most of it. The sectors with the lowest coverage are physical and care occupations that were wage-suppressed during COVID and recovered first, and the 2022→23 period carries that catch-up. Excluding the six most obvious recovery sectors (Construction, Production, Personal Care, Food Preparation, Installation and Repair, Healthcare Support) leaves the composite at r = −0.261 (p = 0.33, n = 16) and the 2022→23 correlation at +0.071 (p = 0.79). What remains is weak and not significant; this page no longer reads it as a relationship the recovery story fails to explain.
+Plausibly much of it. The sectors with the lowest coverage are physical and care occupations that were wage-suppressed during COVID and recovered first, and the 2022→23 period carries that catch-up. Excluding the six most obvious recovery sectors (Construction, Production, Personal Care, Food Preparation, Installation and Repair, Healthcare Support), chosen by hand, weakens the composite to r = −0.261 (p = 0.33 at n = 16, where r ≈ 0.50 is needed) and the 2022→23 correlation to +0.071 (p = 0.79). Part of the lost significance is lost power, and the recovery is a plausible explanation rather than a measured one; this page no longer reads the remainder as a relationship the recovery story fails to explain.
 
 An earlier version of this page gave −0.421 and −0.322 for the same exclusion, unweighted. Recomputed unweighted on the current data with the sector scores and growth the chart uses, the exclusion gives −0.327 and −0.194; the earlier figures could not be reproduced, so they are not carried forward. Measured 2026-12-01.
 
@@ -46,4 +46,4 @@ Weighted, the two measures now give nearly the same result: both are significant
 
 ## What this means for the wage validation
 
-Neither demand-type model has a sector-level wage signal (`sector_level_wage_validation.md`, `dynamic_sector_level_wage_validation.md`). The coverage measures' weak one is mostly the post-COVID recovery, so it is not evidence that the demand-type discount throws away wage information. Whether any AI-driven coverage–wage relationship remains beneath the recovery cannot be settled at n = 22.
+Neither demand-type model has a sector-level wage signal (`sector_level_wage_validation.md`, `dynamic_sector_level_wage_validation.md`). The coverage measures' weak one may be mostly the post-COVID recovery, so it is not clear evidence that the demand-type discount throws away wage information. Whether any AI-driven coverage–wage relationship remains beneath the recovery cannot be settled at n = 22.

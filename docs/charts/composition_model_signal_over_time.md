@@ -42,15 +42,17 @@ separates the two — the signal survives at zero cyclical movement (intercept
 +0.254, p < 0.0001) but gains +0.136 per percentage point of rising unemployment
 (p = 0.0018).
 
-**The AI-penetration line pulls ahead after 2022.** Pre-2022 the two
+**The AI-penetration line sits higher after 2022.** Pre-2022 the two
 redistribution lines have similar Fisher-z means (+0.278 for the AI model against
 +0.235 for composition-only; the difference is not tested), but they fit
 different years: composition-only peaks in the 2007–09 downturn, the AI model in
 the 2010s recovery, where composition-only is never significant. After 2022 the
 orange line sits above the purple one in all three periods (+0.60, +0.68, +0.69
-against +0.36, +0.49, +0.50), and the cycle decomposition finds a significant
-AI-era term for the AI model (+0.522, p = 0.0003) against a smaller,
-non-significant one for composition-only (+0.204, p = 0.089).
+against +0.36, +0.49, +0.50), and the cycle decomposition finds a nominally
+significant AI-era term for the AI model (+0.522, p = 0.0003) against a smaller,
+non-significant one for composition-only (+0.204, p = 0.089). The difference is
+not tested and both rest on three AI-era periods, so this is consistent with
+penetration adding information after 2022 but does not establish it.
 
 ## Reading cautions
 
@@ -71,7 +73,8 @@ reading and is precisely why it is excluded.
 
 **n = 22 sectors needs r ≈ 0.42 for p < 0.05.** Two of the composition model's
 three AI-era points clear it (+0.49, +0.50) and one does not (+0.36), on an AI-era
-mean of +0.450; the one that does not is a power limit, not an absence of signal.
+mean of +0.450; the one that does not (+0.36) is a null at n = 22, which cannot
+distinguish low power from no signal.
 
 ## Related
 

@@ -37,7 +37,12 @@ it multiplies every occupation equally, so it cannot move a share.
 Both models point the right way; neither is significant at n = 10. These are
 share correlations, which stay unweighted by design — a share already scales
 with group size (`framework.md` § How correlations are weighted) — and were
-re-checked unchanged on 2026-12-01. Spearman
+re-checked unchanged on 2026-12-01. A group's employment share alone predicts
+its displacement share better (median +0.752 against composition's +0.387
+across the ten surveys; `composition_model_displacement_size_benchmark.csv`), so
+this share test mostly measures group size. The size-free rate measure at the
+Dorn partition (`framework.md` § Detailed occupations → Results) is the
+informative one. Spearman
 exceeding Pearson for the composition model suggests it gets the *ordering* of
 groups roughly right while the magnitudes are off.
 

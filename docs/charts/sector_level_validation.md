@@ -52,7 +52,7 @@ Wage correlations are never significant. See `sector_level_wage_validation.md` f
 
 ## Comparison to the dynamic model
 
-The dynamic equilibrium model produces stronger sector-level employment correlations in every period, and unlike the rebound model's they survive dropping Office and Administrative Support (composite +0.435, p = 0.0485). See `dynamic_sector_level_validation.md` for the full comparison.
+The dynamic equilibrium model produces stronger sector-level employment correlations in every period, and unlike the rebound model's they stay at the nominal significance boundary when Office and Administrative Support is dropped (composite +0.435, p = 0.0485, unadjusted for weighting; unweighted +0.344). See `dynamic_sector_level_validation.md` for the full comparison.
 
 | Period | Rebound emp r | Dynamic emp r |
 |--------|--------------|---------------|

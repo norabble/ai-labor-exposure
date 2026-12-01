@@ -21,10 +21,10 @@ Weighted by each sector's start-of-period employment (2022 for the composite); m
 
 ## Key observations
 
-**Near zero or weakly negative, never significant.** Measured against each major group's own median wage, higher rebound-adjusted exposure is weakly associated with lower wage growth in three of four rows — the expected direction for a displacement measure — but no period comes near significance (smallest p = 0.143). (An earlier version of this chart, built on the mean wage growth of surviving detailed occupations, showed the opposite sign; that was a survivorship artefact, not a finding.)
+**Near zero or weakly negative, never significant.** Measured against each major group's own median wage, higher rebound-adjusted exposure is weakly associated with lower wage growth in three of four rows — the direction a displacement reading would suggest, though the model states no wage direction — but no period comes near significance (smallest p = 0.143). (An earlier version of this chart, built on the mean wage growth of surviving detailed occupations, showed the opposite sign; that was a survivorship artefact, not a finding.)
 
 **The rebound model is not built to predict wage direction.** It measures structural exposure pressure, which could manifest as wage suppression (if supply exceeds demand) or wage growth (if remaining workers capture productivity gains). A null here is the expected result.
 
 ## Comparison to the dynamic model and to raw coverage
 
-The dynamic model's sector wage correlations (`dynamic_sector_level_wage_validation.png`) are also non-significant. Neither demand-type model has a detectable sector-level wage signal. Raw observed AI coverage has a weak one — composite r = −0.476 (p = 0.025), mostly the post-COVID recovery in physical and care sectors (see `anthropic_observed_sector_level_wage_validation.md`) — so whatever wage information the coverage measure carries is largely that recovery, not something the demand-type discount throws away.
+The dynamic model's sector wage correlations (`dynamic_sector_level_wage_validation.png`) are also non-significant. Neither demand-type model has a detectable sector-level wage signal. Raw observed AI coverage has a weak one — composite r = −0.476 (p = 0.025), for which the post-COVID recovery in physical and care sectors is a plausible, unmeasured explanation (see `anthropic_observed_sector_level_wage_validation.md`) — so it is not clear evidence that the demand-type discount throws wage information away.

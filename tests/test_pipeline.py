@@ -18,7 +18,12 @@ import pandas as pd
 import pytest
 
 from analyze_bls import attach_growth_columns, select_detailed_rows, select_major_group_rows
-from synthesize_dynamic import compute_dynamic_equilibrium, compute_equilibration_sensitivity, compute_sector_jackknife
+from synthesize_dynamic import (
+    compute_dynamic_equilibrium,
+    compute_equilibration_sensitivity,
+    compute_sector_jackknife,
+    select_winners_losers,
+)
 from synthesize_impacts import (
     ADVERSARIAL_REBOUND,
     BOUNDED_REBOUND,
@@ -718,3 +723,28 @@ class TestSortPeriod:
 
     def test_span_carrying_pre_ai_key_does_not_raise_and_sorts_with_composite(self):
         assert _sort_period("hist_emp_growth_pre_ai_2005_2022") == _sort_period("emp_growth_composite")
+
+
+class TestSelectWinnersLosers:
+    """The winners/losers chart must pick the same occupations whatever the row order."""
+
+    def _tied_report(self) -> pd.DataFrame:
+        tied_titles = [f"Tied Gainer {letter}" for letter in "EDCBA"]
+        return pd.DataFrame(
+            {
+                "Title": tied_titles + ["Small Loser", "Big Loser", "Middle"],
+                "net_employment_change": [0.15] * 5 + [-0.1, -0.3, 0.0],
+            }
+        )
+
+    def test_ties_at_the_cutoff_break_by_title(self):
+        selected_df = select_winners_losers(self._tied_report(), occupation_count=2)
+        assert selected_df["Title"].tolist() == ["Big Loser", "Small Loser", "Tied Gainer A", "Tied Gainer B"]
+
+    def test_selection_ignores_input_row_order(self):
+        report_df = self._tied_report()
+        shuffled_df = report_df.sample(frac=1.0, random_state=7)
+        assert (
+            select_winners_losers(report_df, occupation_count=3)["Title"].tolist()
+            == select_winners_losers(shuffled_df, occupation_count=3)["Title"].tolist()
+        )

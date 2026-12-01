@@ -19,29 +19,33 @@
 
 ## Key Findings
 
-> **The measured figures in this document predate employment weighting.** Charts and output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [docs/framework.md](docs/framework.md) § How correlations are weighted.
-
 The pipeline produces two model outputs and tests both against BLS employment and
-wage data (2022–2025). What the demand-type lens buys you:
+wage data (2022–2025). Every correlation over sectors or occupations is weighted
+by start-of-period employment, so it describes the typical worker's sector or
+occupation (see [docs/framework.md](docs/framework.md) § How correlations are
+weighted); figures below were measured 2026-12-01. What the demand-type lens buys
+you:
 
 **Sectors with the most Unbounded "absorption capacity" are measurably gaining
 employment.** The dynamic equilibrium model's signed `net_employment_change`
-score correlates with actual BLS sector employment growth at **r = +0.509
-(p = 0.015)** economy-wide, and **r = +0.53 (p = 0.011)** and **+0.48 (p = 0.023)**
-in 2023→24 and 2024→25. The result leans on one sector: dropping Office and
-Administrative Support leaves r = +0.34 (p = 0.13), so quote the leave-one-out
-range (+0.34 to +0.59) beside the headline. Raw "AI can do this task" coverage
-shows no comparable sector signal (Eloundou r = +0.02, n.s.), confirming that the
-demand-type stratification is doing work. **Caveat:** extending the historical
-baseline back to 1999 reveals that the dynamic model's sector signal was already
-present pre-2022 (r = +0.40 to +0.50 in 2006→09, +0.37 in 2017→18) — sectors
-with Unbounded and Adversarial demand have long grown faster, under earlier
-waves of automation as well. The AI-era values sit inside that pre-AI range, not
-above it. The demand-type classification is a general theory of labor-saving
-disruption, so a pre-AI analog is expected; what AI adds is the expectation of
-acceleration, which three post-2022 years cannot yet show. Sector growth is
+score correlates with actual BLS sector employment growth at **r = +0.715
+(p = 0.0002)** economy-wide, and **r = +0.604, +0.681 and +0.691 (each
+p ≤ 0.003)** in 2022→23, 2023→24 and 2024→25 (n = 22 sectors). The result leans
+on one sector: dropping Office and Administrative Support leaves r = +0.435, at
+the nominal p = 0.05 boundary (0.0485, unadjusted for weighting), so quote the
+leave-one-out range (+0.435 to +0.746) beside the headline. The yearly figures
+share one predicted vector, so they are not three independent results. Raw "AI
+can do this task" coverage is not significant at sector level (Eloundou
+r = −0.212); the difference from the dynamic model is not tested. **Caveat:** extending the historical baseline back to 1999 reveals
+that the dynamic model's sector signal was already present pre-2022
+(significant in 6 of 21 periods at +0.437 to +0.581, mostly in the 2010s
+recovery) — sectors with Unbounded and Adversarial demand have long grown faster,
+under earlier waves of automation as well. The AI-era values are the three
+highest in the series, modestly above the pre-AI peak (+0.581, 2017→18), and the
+cycle-controlled test in [Demand composition](#demand-composition-experimental)
+below finds a nominally significant AI-era term — but on three periods, so the
+acceleration this is consistent with is not established. The demand-type classification is a general
+theory of labor-saving disruption, so a pre-AI analog is expected. Sector growth is
 measured from BLS major-group totals, so these correlations do not depend on
 which detailed SOC codes survived the 2010 and 2018 code revisions.
 Occupation-level history is likewise measured on harmonized crosswalk units
@@ -49,25 +53,33 @@ Occupation-level history is likewise measured on harmonized crosswalk units
 
 ![Dynamic model sector-level employment validation](docs/charts/images/dynamic_sector_level_employment_validation.png)
 
-**Demand type sharpens the displacement signal on employment — and it's
-growing.** Among occupations with measured AI penetration, the rebound-adjusted
-exposure score predicts 2024→25 employment decline better than raw coverage
-(r = −0.219 vs. −0.175), and that correlation has strengthened every year since
-2022. The hardest-hit high-exposure occupations include Computer Programmers
-(−16%), Technical Writers (−18%), and Statistical Assistants (−20%).
+**Demand type may sharpen the displacement signal on employment.** Among
+occupations with measured AI penetration (n = 397), the rebound-adjusted exposure
+score's correlation with employment decline exceeds raw coverage's in every
+period (composite r = −0.352 vs. −0.249, both p < 0.001), though the rows share
+predictors and no dependent-correlation test has been run, and most of it is
+between-sector. The signal is already present in 2022→23 (−0.274); three periods
+cannot show a trend. The hardest-hit
+high-exposure occupations include Computer Programmers (−16%), Technical Writers
+(−18%), and Statistical Assistants (−20%).
 
 ![Highest-exposure occupations](docs/charts/images/highest_exposure_occupations.png)
 
-**Occupation-level effects are real but small; the economy-wide redistribution is
-where the structure shows up.** Individual-occupation correlations are weak
-(|r| < 0.22) — expected, since AI's labor effects are only beginning to surface
-in annual data. Aggregating to sectors, where the redistribution constraint
-binds, is where the model earns its keep.
+**Occupation-level effects are the sector effect at finer grain; the economy-wide
+redistribution is where the structure shows up.** Weighted by employment,
+occupation-level correlations are significant (dynamic composite +0.344,
+rebound-adjusted −0.268, both p < 0.001), but against growth relative to each
+occupation's own sector they fall to +0.062 and −0.061 (p ≈ 0.09): almost all of
+the signal is between-sector, and no within-sector signal is detectable. Aggregating to sectors, where the
+redistribution constraint binds, is where the model earns its keep.
 
-**Wages show no AI signal.** Apparent negative wage correlations in 2022→23 are a
-post-COVID recovery artifact (physical and care sectors catching up after
-pandemic labor shortages), not AI — the signal disappears once those sectors are
-excluded.
+**Wages show no AI signal from the demand-type models.** Neither model predicts
+wage growth at its hypothesised sign at either level. Observed AI coverage has a
+weak sector-level wage correlation (composite r = −0.476, p = 0.025).
+Excluding six hand-picked post-COVID recovery sectors (physical and care sectors
+that caught up after pandemic labor shortages) weakens it to r = −0.261 (p = 0.33
+at n = 16, where r ≈ 0.50 is needed), so the recovery is a plausible explanation
+for much of it, though not a measured one.
 
 ### Going deeper
 
@@ -176,7 +188,7 @@ absorption            = (absorption_capacity / economy_avg_absorption_capacity) 
 net_employment_change = absorption − gross_displacement
 ```
 
-The signed `net_employment_change` sums to zero by construction. Validated against BLS at the sector level: r = +0.509 (p = 0.015) for composite employment growth, r = +0.53 (p = 0.011) in 2023→24 and +0.48 (p = 0.023) in 2024→25; leave-one-sector-out range +0.34 to +0.59.
+The signed `net_employment_change` sums to zero by construction. Validated against BLS at the sector level (employment-weighted, n = 22): r = +0.715 (p = 0.0002) for composite employment growth, r = +0.681 (p = 0.0005) in 2023→24 and +0.691 (p = 0.0004) in 2024→25; leave-one-sector-out range +0.435 to +0.746.
 
 ### Demand composition (experimental)
 
@@ -194,11 +206,11 @@ Regressing each model's per-period sector-level fit strength on the change in un
 
 | Term | Composition only | Dynamic, AI penetration |
 |---|---|---|
-| general baseline (intercept) | **+0.224, p < 0.0001** | +0.208, p < 0.0001 |
-| change in unemployment | **+0.137, p = 0.0020** | +0.057, p = 0.062 |
-| AI era | +0.112, p = 0.349 | **+0.272, p = 0.0052** |
+| general baseline (intercept) | **+0.254, p < 0.0001** | **+0.281, p < 0.0001** |
+| change in unemployment | **+0.136, p = 0.0018** | −0.047, p = 0.252 |
+| AI era | +0.204, p = 0.089 | **+0.522, p = 0.0003** |
 
-The taxonomy has a real sector-level signal before AI, from a predictor carrying no technology data at all; its strength is strongly cyclical; and AI penetration adds a separable increment that composition alone does not. See [docs/framework.md](docs/framework.md) § Demand Composition Model.
+The taxonomy has a positive sector-level baseline before AI, from a predictor carrying no technology data at all (nominal p, over autocorrelated periods), and its strength is strongly cyclical. The AI model's AI-era term is significant and composition alone's is not, but the difference is untested and both rest on three periods, so an AI-specific increment is consistent with the data, not established. See [docs/framework.md](docs/framework.md) § Demand Composition Model.
 
 ### Detailed occupations from IPUMS CPS (optional, local only)
 

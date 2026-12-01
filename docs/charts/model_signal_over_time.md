@@ -1,9 +1,5 @@
 # Model Signal Over Time: Historical Baseline (1999→2025)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **File:** `model_signal_over_time.png`
 
 ![Model Signal Over Time](images/model_signal_over_time.png)
@@ -39,10 +35,16 @@ effect would show a weak or absent pre-AI signal and a strengthening post-2022.
 
 ## What the chart shows
 
+Every point is weighted by start-of-period sector employment; figures measured
+2026-12-01 from the validate stage's per-period sector correlations (n = 22).
+
 **The dynamic model tracks a pre-existing structural trend.** The dynamic
-`net_employment_change` score shows positive r of +0.40 to +0.50 in 2006→09
-(significant in 2007→08, p = 0.016) and +0.37 in 2017→18, well before any AI
-adoption. Sectors that the dynamic model predicts to gain workers (high
+`net_employment_change` score is positive in 19 of the 21 non-COVID pre-AI
+periods and significant in 6 of them, at +0.437 to +0.581: 2007→08 (+0.437) and
+five periods of the 2010s recovery — 2010→11 (+0.438), 2011→12 (+0.463), 2014→15
+(+0.514), 2015→16 (+0.461) and 2017→18 (+0.581, p = 0.005) — well before any AI
+adoption. Unweighted, its pre-AI signal sat instead in the financial crisis
+(+0.39 to +0.51 in 2006→09). Sectors that the dynamic model predicts to gain workers (high
 Unbounded and Adversarial composition) were already growing faster in the pre-AI
 economy. This is the long-running secular transition from Bounded
 (supply-constrained) work toward demand-elastic work that industrialization and
@@ -50,58 +52,66 @@ technology have driven for decades — and it is what the demand-type
 classification, as a general theory of labor-saving disruption, should show for
 earlier waves of automation too.
 
-**The AI era sits inside the pre-AI range.** In 2023→24 and 2024→25 the dynamic
-model's r is +0.53 (p = 0.011) and +0.48 (p = 0.023) — comparable to the 2007→08
-peak of +0.50, not above it. The signal was already there. Whether AI is
-accelerating it is a question three post-2022 years cannot answer; what can be
-said is that the AI-era readings are the two most consistent consecutive
-significant years in the series, where the pre-AI peaks were single years.
+**The AI era is the top of the series, modestly.** In 2022→23, 2023→24 and
+2024→25 the dynamic model's r is +0.604 (p = 0.0029), +0.681 (p = 0.0005) and
++0.691 (p = 0.0004) — the three highest values in 1999→2025, above the pre-AI
+peak of +0.581 in 2017→18. The signal was already there; the AI era sits a
+little above it. Unweighted, the AI-era values sat inside the pre-AI range. The
+cycle decomposition in `docs/framework.md` § Demand Composition Model finds an
+AI-era term of +0.522 (nominal p = 0.0003), but it rests on the same three
+periods, so the margin is consistent with acceleration and does not establish
+it.
 
-**The rebound-adjusted model has a weaker pre-AI analog in the same direction.**
-The blue line is near zero or weakly positive through 2005→16, then turns
-negative — the correct sign for a gross displacement measure — at −0.15 to
-−0.27 in 2016→19, when Office and Administrative Support employment was already
-falling. The AI-era reading (r = −0.43 in 2023→24, p = 0.047, the model's only
-significant sector-level period) is the same displacement, larger. The
-penetration-weighted term identifies clerical work, and clerical work was
-shrinking before generative AI.
+**The rebound-adjusted model has a pre-AI analog of the same size.** The blue
+line is near zero or weakly positive through 2009→10, then turns negative — the
+correct sign for a gross displacement measure — in every period from 2010→11 to
+2018→19, at −0.324 to −0.556, significant in five of them (2011→12 to 2014→15,
+and 2017→18 at −0.556), while Office and Administrative Support employment was
+already falling (2018→19 crosses the SOC 2018 level break, where that sector
+drops from 21.8M to 19.5M). The AI-era readings (−0.495, −0.522, −0.505, all significant)
+sit inside that range, not beyond it, and all of them, like the composite, rest
+on Office and Administrative Support (see `sector_level_employment_validation.md`).
+The penetration-weighted term identifies clerical work, and clerical work was
+shrinking long before generative AI. Unweighted, the pre-AI analog looked
+smaller (−0.15 to −0.32 in 2016→19) and the AI era larger.
 
-**The financial crisis (2007→09)** disrupts both models, as expected from a
-demand shock concentrated in financial, construction, and related sectors. The
-dynamic model flips to weakly negative during this period and recovers gradually.
+**The financial crisis (2007→09)** leaves the dynamic model positive (+0.437 in
+2007→08, +0.279 in 2008→09) and the rebound-adjusted model near zero (−0.064,
++0.078). An earlier version of this page said the dynamic model flipped negative
+in the crisis; it did not, weighted or unweighted.
 
-**COVID disruption (2019→20, 2020→21):** Extreme values from lockdown-induced
-sector shocks. Physical sectors (Building/Grounds, Food Prep, Construction)
-were hit hardest, temporarily pushing both gross models toward large negative r
-because those sectors have low AI exposure scores. These periods are uninformative
-for AI trend detection.
+**COVID disruption (2019→20, 2020→21):** Lockdown-induced sector shocks.
+Physical sectors (Building/Grounds, Food Prep, Construction) were hit hardest,
+and because those sectors have low AI exposure scores the gross models read
+*positive* in 2019→20 (rebound-adjusted +0.146, observed coverage +0.238) — the
+wrong sign for them, and not significant. These periods are excluded from every
+statistic and are uninformative for AI trend detection.
 
 ## What this means for model interpretation
 
 The **dynamic model** is tracking a structural property of the economy —
-demand-elastic sectors have long grown faster — that the AI era continues at
-about the same strength. The pre-AI signal (+0.40 to +0.50 in 2006→09) means
-the model would appear predictive even without AI; the AI-era values (+0.53,
-+0.48) do not rise above that baseline, so the data so far support
-"continuation" and cannot yet distinguish "acceleration". That is the expected
-shape for a general theory of labor-saving disruption; the AI-specific claim
-rests on acceleration, which needs more post-2022 years to test.
+demand-elastic sectors have long grown faster. The pre-AI signal (significant in
+6 of 21 periods, up to +0.581) means the model would appear predictive even
+without AI; the AI-era values (+0.604, +0.681, +0.691) sit modestly above that
+baseline. That is consistent with acceleration but does not establish it on
+three periods. A pre-AI signal is the expected shape for a general theory of
+labor-saving disruption.
 
-The **rebound-adjusted model** shows the same shape at smaller magnitude: a
-pre-AI analog in 2016→19 (−0.15 to −0.27) and a larger AI-era reading (−0.43 in
-2023→24). It is the clerical-displacement term, visible before and after
-generative AI. Two caveats: only 2023→24 reaches significance, and the CPS panel
-puts the same model at the *opposite* sign for 2025→2026 (see
-[The CPS panel](#the-cps-panel-2025-2026)), though the CPS values are not
+The **rebound-adjusted model** shows a pre-AI analog as large as its AI-era
+reading: −0.324 to −0.556 from 2010→11 to 2018→19, against −0.495 to −0.522 in
+the AI era (2018→19 crosses the SOC 2018 level break, where Office and
+Administrative Support drops from 21.8M to 19.5M). It is the clerical-displacement term, visible before and after
+generative AI, and it rests on Office and Administrative Support. The CPS panel
+puts the same model at the *opposite* sign at four of five 2025→2026 endpoints
+(see [The CPS panel](#the-cps-panel-2025-2026)), though the CPS values are not
 significant, so they do not overturn the OEWS result.
 
-The **observed AI coverage** model shows weakly positive pre-AI r and small
-negative AI-era r — behaving like the rebound-adjusted model without the
-demand-type discount. Its pre-AI positive values reflect the same composition
-effect as the dynamic model (knowledge-work sectors that eventually attract heavy
-AI usage were already growing). Its AI-era negative values are weaker than the
-rebound-adjusted model's, consistent with the demand-type classification adding
-genuine predictive value beyond raw coverage alone.
+The **observed AI coverage** model is mostly weakly positive before 2010 and negative
+from 2010→11 on (−0.206 to −0.409), never significant, with AI-era values of
+−0.330 to −0.416 — behaving like the rebound-adjusted model without the
+demand-type discount. Its AI-era negative values are smaller in size than the
+rebound-adjusted model's; the difference is not tested, and both rest on Office
+and Administrative Support.
 
 ## The CPS panel (2025→2026)
 
@@ -145,20 +155,21 @@ specific misreading this layout exists to prevent.
 
 ### What the panel currently shows
 
-Measured 2026-10-02 from the validate stage's console output (`CPS year-over-year signal`; n = 22 sectors per endpoint; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
+Measured 2026-12-01 from the validate stage's console output (`CPS year-over-year signal`; n = 22 sectors per endpoint, each weighted by its CPS employment at the window's start month; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
 
 | Model | May | Jun | Jul | Aug | Sep | Spread |
 |-------|----:|----:|----:|----:|----:|-------:|
-| Rebound-adjusted (−r = correct) | +0.113 (0.617) | +0.094 (0.676) | +0.173 (0.440) | +0.124 (0.582) | +0.038 (0.867) | 0.135 |
-| Dynamic net change (+r = correct) | +0.303 (0.171) | +0.133 (0.556) | +0.061 (0.788) | +0.181 (0.421) | +0.190 (0.396) | 0.242 |
-| Observed AI coverage (−r = correct) | +0.324 (0.141) | +0.069 (0.762) | +0.057 (0.801) | +0.029 (0.897) | +0.011 (0.960) | 0.313 |
+| Rebound-adjusted (−r = correct) | +0.258 (0.246) | +0.030 (0.893) | +0.026 (0.908) | +0.004 (0.986) | −0.068 (0.764) | 0.326 |
+| Dynamic net change (+r = correct) | −0.021 (0.927) | +0.188 (0.401) | +0.093 (0.682) | +0.236 (0.290) | +0.362 (0.098) | 0.383 |
+| Observed AI coverage (−r = correct) | +0.355 (0.105) | +0.097 (0.669) | −0.014 (0.949) | +0.064 (0.777) | +0.028 (0.902) | 0.369 |
 
-No model is significant at any endpoint month (smallest p = 0.141).
+No model is significant at any endpoint month (smallest p = 0.098).
 
 **The dynamic model does not reproduce on CPS.** Across the five endpoint months
-of the one 2025→2026 span, r ranges from +0.061 to +0.303 (the correct sign), and
-none is significant at n = 22 (smallest p = 0.171). The range is endpoint
-sensitivity, not five tests, and all five sit below its AI-era OEWS values (+0.53, +0.48). This changed when Adversarial share was added to absorption
+of the one 2025→2026 span, r ranges from −0.021 to +0.362 (the correct sign at
+four of five), and none is significant at n = 22 (smallest p = 0.098). The range
+is endpoint sensitivity, not five tests. The CPS panel is a separate instrument
+and is not compared in level with the OEWS line. This changed when Adversarial share was added to absorption
 capacity: the previous model version read +0.24, +0.37 and +0.48 (p = 0.023)
 here (endpoints of the same span; the one significant value is a single endpoint of it), and the Adversarial-heavy sectors whose scores rose — Legal, Sales,
 Protective Service, Management — fit their 2022→2025 OEWS growth better but
@@ -166,16 +177,18 @@ their 2025→2026 CPS growth worse. See `cps_model_vs_actual.md` for the
 discussion. The cross-survey replication is an open question.
 
 **The rebound-adjusted model disagrees with itself across surveys.** Its OEWS
-AI-era values are negative, the correct sign (−0.428, p = 0.047, in 2023→24;
-−0.288, p = 0.193, in 2024→25; measured 2026-10-02, n = 22 sectors, occupation_exposure,
-major-group growth). Across the five CPS endpoint months r ranges from +0.038 to
-+0.173, the wrong sign, and none is significant (smallest p = 0.440), so this is a failure to reproduce rather than a contradiction — but it is a
+AI-era values are negative, the correct sign (−0.522, p = 0.013, in 2023→24;
+−0.505, p = 0.017, in 2024→25; n = 22 sectors, occupation_exposure,
+major-group growth). Across the five CPS endpoint months r ranges from −0.068 to
++0.258, the wrong sign at four of five, and none is significant (smallest
+p = 0.246), so this is a failure to reproduce rather than a contradiction — but it is a
 caution against treating the OEWS-era negative signal as established. Which of the
 three explanations above accounts for the flip is not determinable from the data
 on hand.
 
-**Observed AI coverage is wrong-signed across the endpoint months** on employment
-(r from +0.011 to +0.324, none significant at n = 22; smallest p = 0.141),
+**Observed AI coverage is wrong-signed at four of the five endpoint months** on
+employment (r from −0.014 to +0.355, none significant at n = 22; smallest
+p = 0.105),
 consistent with its weak employment showing throughout. (Its sector-level
 *wage* signal is a different matter — see
 `anthropic_observed_sector_level_wage_validation.md`.)
@@ -202,10 +215,9 @@ and Mathematical retains four small mathematics occupations, 3% of its
 employment, in every year before 2019, so a survivor-based sector growth rate
 for that sector would have been the growth of actuaries and statisticians
 standing in for software developers. Major-group codes are the same across SOC
-2000, 2010 and 2018, so the totals series is complete for all 22 sectors in all
-20 periods. Switching to it lowered several pre-AI points — the dynamic model's
-2009→10 r fell from +0.35 to +0.02 and the rebound-adjusted 2016→19 values
-roughly halved — while the AI-era points moved little.
+2000, 2010 and 2018, so the totals series is complete for all 22 sectors in all 26 periods. Switching to it lowered several pre-AI points — the dynamic model's
+unweighted 2009→10 r fell from +0.35 to +0.00 and the rebound-adjusted 2016→19
+values roughly halved — while the AI-era points moved little.
 
 Two level breaks remain even at major-group level, because the SOC revisions
 moved some occupations between groups: 2009→2010 and 2018→2019 (Office and

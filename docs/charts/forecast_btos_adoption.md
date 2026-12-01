@@ -26,7 +26,7 @@ Measured 2026-10-02 from `btos_adoption_fits.csv`.
 
 The three accepted fits agree closely through 2026 (within 2 points) and diverge from 2027.
 
-Stage 2 of the forecast uses the logistic fit's annual means as `A_t`. The linear and Gompertz backfills are run as sensitivity checks and move β_AI by at most 0.07 on either instrument (see `docs/framework.md` § Composition Forecast).
+Stage 2 of the forecast uses the logistic fit's annual means as `A_t`. The linear and Gompertz backfills are run as sensitivity checks and move β_AI by at most 0.11 on OEWS (the linear backfill, +1.0577 to +0.9505) and 0.009 on CPS (measured 2026-12-01; see `docs/framework.md` § Composition Forecast).
 
 ## Limitations
 

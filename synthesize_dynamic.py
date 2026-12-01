@@ -437,13 +437,32 @@ def plot_net_change_distribution(dynamic_equilibrium_df: pd.DataFrame, output_di
     print(f"  Saved {output_dir}/dynamic_model_net_change_distribution.png")
 
 
+def select_winners_losers(dynamic_equilibrium_df: pd.DataFrame, occupation_count: int = 20) -> pd.DataFrame:
+    """
+    The `occupation_count` largest losers and gainers by net employment change, losers first,
+    each half in ascending order of net change.
+
+    Ties are broken by title. Every fully Unbounded occupation with no displacement scores exactly
+    the absorption scalar, and more of them tie at the maximum than the chart shows, so without a
+    tie-break the chosen set depends on the input row order and the sort algorithm.
+    """
+    title_ordered_df = dynamic_equilibrium_df.sort_values("Title", kind="stable")
+    top_gainers_df = title_ordered_df.sort_values("net_employment_change", ascending=False, kind="stable").head(occupation_count)
+    top_losers_df = title_ordered_df.sort_values("net_employment_change", kind="stable").head(occupation_count)
+    return pd.concat(
+        [
+            top_losers_df.sort_values("net_employment_change", kind="stable"),
+            top_gainers_df.sort_values("net_employment_change", kind="stable"),
+        ]
+    )
+
+
 def plot_winners_losers(dynamic_equilibrium_df: pd.DataFrame, output_dir: str) -> None:
     """Diverging horizontal bar chart: top 20 gainers and top 20 losers by net employment change."""
     sns.set_theme(style="whitegrid")
 
-    top_gainers_df = dynamic_equilibrium_df.nlargest(20, "net_employment_change").sort_values("net_employment_change")
-    top_losers_df = dynamic_equilibrium_df.nsmallest(20, "net_employment_change").sort_values("net_employment_change")
-    combined_df = pd.concat([top_losers_df, top_gainers_df])
+    combined_df = select_winners_losers(dynamic_equilibrium_df)
+    top_losers_df = combined_df.iloc[: len(combined_df) // 2]
 
     bar_colors = [DEMAND_PALETTE.get(demand_type, "grey") for demand_type in combined_df["dominant_demand"]]
 

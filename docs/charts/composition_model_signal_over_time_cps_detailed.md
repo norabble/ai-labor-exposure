@@ -1,9 +1,5 @@
 # Composition Model Signal Over Time — CPS Detailed Occupations (1983→2026)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 `data/output/visualizations/composition_model_signal_over_time_cps_detailed.png`,
 produced by `composition_era_validation.py` (via `cps_detailed_validation.py`).
 
@@ -68,36 +64,43 @@ era-comparison and cycle-decomposition means).
 
 A median `occ1990dd` occupation carries roughly 90,000 workers, thin enough
 that year-over-year growth is dominated by CPS sampling noise rather than
-real change. `cps_detailed_reliability.csv` measures this directly: median
-reliability across all 43 periods is **0.005** — far below the spec's
-pre-registered estimate of 0.1–0.2, meaning essentially none of the measured
-variance in period-to-period growth at this grain is real signal by this
-estimator. This has a direct consequence for the noise-correction bracket
-that is the project's only handling for it: `r_corrected = r_raw /
-sqrt(reliability)` is undefined whenever reliability ≤ 0, which happens for
-89 of the 172 period/score rows in the full (seam-inclusive) view — the
-bracket is available for just under half (83 of 172 rows) of this grain's results. Read every
-raw r on this chart as attenuated toward zero by unmeasured amounts, per
-period, rather than as a clean effect size.
+real change. `cps_detailed_reliability.csv` measures this directly: weighted by
+start-of-period employment to match the weighted fit, median reliability
+across all 43 periods is **0.206** — just above the top of the spec's
+pre-registered estimate of 0.1–0.2, so about four-fifths of the
+employment-weighted variance in period-to-period growth at this grain is
+sampling noise. Unweighted it was 0.005: the noise sits mostly in the small
+occupations. The noise-correction bracket that is the project's only handling
+for it, `r_corrected = r_raw / sqrt(reliability)`, is undefined where the
+reliability of a correlation's own units is ≤ 0 or the result reaches ±1,
+which happens for 17 of the 172 period/score rows in the full (seam-inclusive)
+view — the bracket is available for 155 of 172 rows (unweighted, 83). Read
+every raw r on this chart as attenuated toward zero, by an amount the
+corrected view bounds per period, rather than as a clean effect size.
+Measured 2026-12-01.
 
 ## What this chart shows
 
-**The cycle decomposition intercept is positive and significant**:
-`composition_net_change` has an intercept of **+0.078** (p = 5.0e-6, n=37
-periods), against a cyclical term (`unemployment_change`) of +0.022
-(p = 0.15, not significant) and an AI-era term of +0.001 (p = 0.98, not
-significant). Per the spec's pre-written reading, a positive, significant
+Each period's r is weighted by the occupations' start-of-period CPS
+employment.
+
+**The cycle decomposition intercept is positive and nominally significant** (its p treats autocorrelated periods as independent):
+`composition_net_change` has an intercept of **+0.133** (p < 0.0001, n=37
+periods), with a cyclical term (`unemployment_change`) of +0.035
+(p = 0.029, significant) and an AI-era term of −0.065 (p = 0.16, not
+significant). Unweighted these were +0.078, +0.022 (p = 0.15) and +0.001. Per the spec's pre-written reading, a positive, significant
 intercept spanning three downturns (early 1990s, early 2000s, 2008–09) across
 1983–2026 means the general demand-type mechanism holds at occupation grain,
 not only when aggregated to sectors or ten groups — read alongside the
 reliability caveat above, since that intercept is estimated from year-over-year
 data known to be mostly noise.
 
-**The era comparison is null.** Pre-AI mean r = +0.073 (n=33 periods, 11
-individually significant), AI-era mean r = +0.082 (n=4 periods, 0
-significant), difference +0.009, Welch p = 0.81 — not distinguishable from
-zero. The pre-AI mean sits at the bottom of the spec's expected +0.05 to
-+0.15 band. Per the spec, the AI era contributes only 4 periods at this
+**The era comparison is null.** Pre-AI mean r = +0.125 (n=33 periods, 19
+individually significant), AI-era mean r = +0.073 (n=4 periods, 2
+significant), difference −0.052, Welch p = 0.30 — not distinguishable from
+zero. The noise-corrected view agrees in sign (−0.074, p = 0.62). The pre-AI
+mean sits in the upper part of the spec's expected +0.05 to +0.15 band
+(unweighted +0.073, at the bottom). Per the spec, the AI era contributes only 4 periods at this
 grain, so **no AI-specific claim is made from this result, whatever its
 sign.**
 

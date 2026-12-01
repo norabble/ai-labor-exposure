@@ -1,9 +1,5 @@
 # Eloundou Theoretical Exposure: Sector-Level Wage Validation
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **File:** `eloundou_sector_level_wage_validation.png`
 
 ![Eloundou Sector-Level Wage Validation](images/eloundou_sector_level_wage_validation.png)
@@ -16,14 +12,16 @@ Same layout as `eloundou_sector_level_employment_validation.png` but with the gr
 
 | Period | r | p |
 |--------|---|---|
-| 2022→2023 | −0.394 | 0.070 |
-| 2023→2024 | −0.333 | 0.130 |
-| 2024→2025 | +0.298 | 0.179 |
-| Composite | −0.345 | 0.116 |
+| 2022→2023 | −0.308 | 0.163 |
+| 2023→2024 | −0.425 | 0.048 |
+| 2024→2025 | +0.055 | 0.807 |
+| Composite | −0.416 | 0.054 |
+
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.394, −0.333, +0.296, −0.345.
 
 ## The 2022→23 negative correlation is mostly a post-COVID confound
 
-**r = −0.394, p = 0.070** in 2022→23 is not significant on the major-group series, and most of what is there is post-COVID wage recovery rather than AI-driven wage suppression. (On the earlier survivor-occupation series this period read r = −0.504, p = 0.017; the totals series is the better measure.)
+**r = −0.308, p = 0.163** in 2022→23 is not significant on the major-group series, and most of what is there is post-COVID wage recovery rather than AI-driven wage suppression. (On the earlier survivor-occupation series this period read r = −0.504, p = 0.017; the totals series is the better measure.)
 
 The sectors with the highest median-wage growth in 2022→23 are largely physical and care occupations with low Eloundou scores:
 
@@ -38,10 +36,8 @@ The sectors with the highest median-wage growth in 2022→23 are largely physica
 
 These sectors experienced severe labor shortages during the COVID pandemic and posted catch-up wage growth in 2022→23 that had nothing to do with AI. Because they are also the sectors with the lowest theoretical AI exposure (physical, site-dependent tasks score low on LLM capability), their wage recovery mechanically produces a negative correlation between Eloundou exposure and wage growth.
 
-**When the six physical and care recovery sectors are excluded, the correlation drops from r = −0.394 to r = −0.210 (p = 0.435).** Most of the 2022→23 relationship is the confound.
+**When the six physical and care recovery sectors are excluded, the 2022→23 correlation goes from r = −0.308 to +0.155 (p = 0.57, n = 16), and the composite from −0.416 to −0.099 (p = 0.71).** The relationship is the confound. (An earlier version of this page gave −0.210 for the 2022→23 exclusion, unweighted; recomputed unweighted on the current data it is −0.009, so the earlier figure is not carried forward. Measured 2026-12-01.)
 
 ## Implication
 
-There is no detectable AI-driven wage signal from theoretical exposure in 2022→23, and the composite is not significant either (r = −0.345, p = 0.116). The Anthropic observed model (`anthropic_observed_sector_level_wage_validation.md`) shares the low-score-for-physical-sectors structure, but its wage correlation is stronger, survives the same exclusion better, and is composite-significant, so the two should no longer be read as the same result.
-
-The sign flip to positive in 2024→25 (r = +0.298) may reflect a productivity-wage effect in AI-exposed sectors, but with n = 22 it remains inconclusive.
+There is no detectable AI-driven wage signal from theoretical exposure. One period, 2023→24, is significant (r = −0.425, p = 0.048), and the composite just misses (r = −0.416, p = 0.054), but excluding the six recovery sectors removes both. The Anthropic observed model (`anthropic_observed_sector_level_wage_validation.md`) shares the low-score-for-physical-sectors structure, and weighted the two now give nearly the same result: observed coverage's composite is 0.06 stronger and just significant (p = 0.025), and neither survives the recovery exclusion. Read them as the same result, which is mostly the recovery.

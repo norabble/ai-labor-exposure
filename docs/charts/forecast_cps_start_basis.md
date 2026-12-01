@@ -1,9 +1,5 @@
 # Composition Projection: Raw vs Seasonally Adjusted CPS Start
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **File:** `forecast_cps_start_basis.png`
 
 ![CPS projection from a raw and a seasonally adjusted start](images/forecast_cps_start_basis.png)
@@ -22,32 +18,32 @@
 
 ## Reading
 
-Measured 2026-10-02 from `forecast_sector_paths.csv` (filter `instrument == "cps"`, `unemployment_scenario == "steady"`, `adoption_fit == "logistic"`, n = 22 sectors). Change = (share at `as_of == "2030-12"` − share at `as_of == "2026-09"`) × 100, per `start_basis`.
+Measured 2026-12-01 from `forecast_sector_paths.csv` (filter `instrument == "cps"`, `unemployment_scenario == "steady"`, `adoption_fit == "logistic"`, n = 22 sectors), with Stage 1 slopes weighted by start-year sector employment. Change = (share at `as_of == "2030-12"` − share at `as_of == "2026-09"`) × 100, per `start_basis`.
 
-- **The two starts give nearly the same projected change, as they must when only the start shares differ.** The absolute raw-versus-adjusted gap in projected change has median 0.002 pp and mean 0.004 pp across the 22 sectors.
+- **The two starts give nearly the same projected change, as they must when only the start shares differ.** The absolute raw-versus-adjusted gap in projected change has median 0.002 pp and mean 0.003 pp across the 22 sectors.
 - **The largest gaps are:**
 
 | Sector | Raw change | Adjusted change | Gap |
 |---|---|---|---|
-| Office and Administrative Support | +3.414 | +3.432 | +0.018 |
-| Healthcare Practitioners and Technical | −0.870 | −0.885 | −0.015 |
-| Architecture and Engineering | −0.292 | −0.303 | −0.012 |
+| Office and Administrative Support | +2.035 | +2.046 | +0.011 |
+| Healthcare Practitioners and Technical | −0.540 | −0.549 | −0.009 |
+| Architecture and Engineering | −0.181 | −0.188 | −0.007 |
 
 - **Sector order here is the raw projection's, as on the chart.**
 - **No sector changes sign** (0 of 22 have raw and adjusted changes of opposite sign), which follows from the shared slope path and is not independent evidence.
 - **The start shares themselves move more than the projections do.** The largest adjustment to a sector's 2026-09 share is 0.136 pp (Building and Grounds Cleaning and Maintenance, factor 1.042, whose share falls).
 
-**The 2030 share gap is larger than the change gap, and it carries the start-share adjustment through almost unchanged.** Same filter, adjusted minus raw share at `as_of == "2030-12"`, times 100, n = 22 sectors: median absolute gap 0.043 pp, mean 0.057 pp, maximum 0.139 pp. The start column is the same difference at `as_of == "2026-09"`.
+**The 2030 share gap is larger than the change gap, and it carries the start-share adjustment through almost unchanged.** Same filter, adjusted minus raw share at `as_of == "2030-12"`, times 100, n = 22 sectors: median absolute gap 0.044 pp, mean 0.058 pp, maximum 0.138 pp. The start column is the same difference at `as_of == "2026-09"`.
 
 | Sector | 2026-09 start-share gap (pp) | 2030-12 share gap (pp) |
 |---|---|---|
-| Building and Grounds Cleaning and Maintenance | −0.136 | −0.139 |
-| Sales and Related | +0.128 | +0.132 |
-| Management | −0.112 | −0.106 |
-| Educational Instruction and Library | −0.111 | −0.104 |
+| Building and Grounds Cleaning and Maintenance | −0.136 | −0.138 |
+| Sales and Related | +0.128 | +0.131 |
+| Management | −0.112 | −0.108 |
+| Educational Instruction and Library | −0.111 | −0.107 |
 | Production | +0.101 | +0.101 |
 
-All 22 sectors have the same sign at start and at 2030 (22 of 22), the correlation between the two columns across sectors is 0.996, and the largest start-to-2030 movement in any sector's gap is 0.018 pp (Office and Administrative Support). The gap is positive for 10 sectors and negative for 12. So the seasonal effect is a level offset of up to about 0.14 pp that the projection does not remove or amplify. Against the raw projected change (same filter, `as_of == "2030-12"` share minus `as_of == "2026-09"` share, times 100), the 2030 gap exceeds the sector's projected change in 4 of 22 sectors and exceeds half of it in 8 of 22. The four are Farming, Fishing, and Forestry (0.0003 pp), Business and Financial Operations (0.027), Building and Grounds Cleaning and Maintenance (0.052) and Production (0.087), all of them sectors whose projected change is under 0.1 pp (4 of the 9 such sectors). The three largest movers move 3.414 (Office and Administrative Support), 1.097 (Management) and 0.870 (Healthcare Practitioners and Technical) pp, against gaps of 0.079, 0.106 and 0.085 pp.
+All 22 sectors have the same sign at start and at 2030 (22 of 22), the correlation between the two columns across sectors is 0.999, and the largest start-to-2030 movement in any sector's gap is 0.011 pp (Office and Administrative Support). The gap is positive for 10 sectors and negative for 12. So the seasonal effect is a level offset of up to about 0.14 pp that the projection does not remove or amplify. Against the raw projected change (same filter, `as_of == "2030-12"` share minus `as_of == "2026-09"` share, times 100), the 2030 gap exceeds the sector's projected change in 6 of 22 sectors and exceeds half of it in 10 of 22. The six are Farming, Fishing, and Forestry (0.0008 pp), Business and Financial Operations (0.008), Personal Care and Service (0.020), Building and Grounds Cleaning and Maintenance (0.037), Transportation and Material Moving (0.046) and Production (0.060), all of them sectors whose projected change is under 0.1 pp (6 of the 11 such sectors). The three largest movers move 2.035 (Office and Administrative Support), 0.669 (Management) and 0.540 (Healthcare Practitioners and Technical) pp, against gaps of 0.072, 0.108 and 0.091 pp.
 
 ## Limitations
 

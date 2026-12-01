@@ -170,7 +170,7 @@
 
 - [x] **Step 1:** `grep -n "\.mean()\|np\.mean\|\.agg(" *.py` and read every hit that aggregates occupations into a sector, group or unit. List each in the Deviations log as "already weighted", "not an occupation aggregate", or "fixed".
 - [ ] **Step 2:** For each "fixed", add a test in the owning module's test file that a large component dominates a small one.
-- [ ] **Step 3:** `make test && make lint` — expect pass.
+- [x] **Step 3:** `make test && make lint` — expect pass.
 - [x] **Step 4:** Commit.
 
 ### Task 9: Re-run the pipeline and refresh charts
@@ -209,7 +209,7 @@
   - *Already weighted:* every sector, group and unit score aggregation (`_sector_weighted_means`, `_sector_scores`, `build_unit_scores`, `major_scores`, `score_units`, the CPS and DWS group scores, shift-share residuals).
   - *Not an occupation aggregate:* Fisher-z means across periods, the histogram's mean line in `plot_net_change_distribution`, seasonal factors, reliability noise terms, harmonization diagnostics.
 - **Task 8 Step 2 — no per-site tests.** The three fixed sites are inline in `validate_bls.main` and its reporting function; they are covered by `TestWeightedMean` on the shared helper, not by a test at each site. Step 2 stays unticked.
-- **Task 8 Step 3 — `make test && make lint` replaced.** `uv` cannot write its cache in this sandbox, so the full suite and ruff were run through `.venv/bin` instead; Step 3 stays unticked and the result is recorded under Task 9.
+- **Task 8 Step 3 — `make test && make lint` replaced.** `uv` cannot write its cache in this sandbox, so the full suite and ruff were run through `.venv/bin` instead and the result is recorded under Task 9. Step 3 was ticked on 2026-12-01, when `make test && make lint` ran as written after merging `main` (pandas 3.1.1, ruff 0.17.6): 864 passed, 6 skipped, 1 xfailed; lint clean.
 - **Found during the audit, not changed:** the high-risk concentration bubble chart in `validate_bls.py` collapses O\*NET occupations with `dominant_demand=("dominant_demand", "first")` while averaging `pct_bounded` — the carried-label pattern `CLAUDE.md` warns about. It is outside this plan's scope and is left for a separate fix.
 - **Task 9 — pipeline run (2026-11-17).** All six stages ran: `validate` once on its own, then `analyze synthesize plot validate composition forecast` together, and `composition` and `forecast` once more separately after the combined run appeared to have stopped (it had not; it finished with exit 0). Run through `.venv/bin/python main.py` because `uv` cannot write its cache in the sandbox. No stage was skipped or warned. Full suite: 864 passed, 6 skipped, 1 xfailed; `ruff check` clean.
 - **Task 9 — charts refreshed in this branch.** The 53 committed images and `chart_manifest.json` were copied from the local run rather than left to the release PR, because `check_charts.py` compares committed fingerprints with the latest local run and 34 charts changed.

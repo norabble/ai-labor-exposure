@@ -21,7 +21,7 @@ Measured 2026-12-01 from `forecast_slope_decomposition.csv` (main specification)
 | OEWS | +0.0569 (p < 0.0001) | +0.0045 (p = 0.64) | +1.0577 (se 0.2105, p = 0.0001) | 22 | 0.604 |
 | CPS | +0.0802 (p < 0.0001) | −0.0085 (p = 0.59) | −0.7158 (se 0.4280, p = 0.10) | 40 | 0.089 |
 
-With unweighted slopes these were: OEWS β_cycle +0.0523 (p < 0.0001), β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
+The figures published before weighting (measured 2026-10-02, unweighted slopes) were: OEWS β_cycle +0.0523 (p < 0.0001), β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
 
 **The instruments agree on the structural term.** Both are positive and significant, so in ordinary years the score sorts sector shares in the same direction on both. Neither has a significant cycle term.
 

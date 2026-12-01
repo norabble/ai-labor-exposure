@@ -41,7 +41,7 @@ Each subplot shows an employment-weighted Pearson r and p-value for the rebound-
 | 2024→2025 | −0.023 (0.53) | −0.010 (0.78) |
 | Composite | −0.061 (0.091) | +0.035 (0.34) |
 
-Against raw growth the same score reads −0.195 to −0.261 on employment, every period p < 0.0001; the residual keeps 12% to 26% of that by period, and none of it significantly. Unweighted, the employment composite residual was −0.079 (p = 0.028), the one significant cell. A small r (close to zero) with a high p-value means the model's occupation-specific prediction is not showing up in the BLS data. The one significant cell, a positive 2023→2024 wage residual, has the opposite of the hypothesised sign and is not read as a finding.
+Against raw growth the same score reads −0.194 to −0.261 on employment, every period p < 0.0001; the residual keeps 12% to 26% of that by period, and none of it significantly. Unweighted, the employment composite residual was −0.079 (p = 0.028), the one significant cell. A small r (close to zero) with a high p-value means the model's occupation-specific prediction is not showing up in the BLS data. The one significant cell, a positive 2023→2024 wage residual, has the opposite of the hypothesised sign and is not read as a finding.
 
 There are several plausible explanations:
 

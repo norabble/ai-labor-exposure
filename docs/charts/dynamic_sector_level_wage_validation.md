@@ -17,7 +17,7 @@ Same layout as `dynamic_sector_level_employment_validation.png` but with the gro
 | 2024→2025 | +0.210 | 0.348 |
 | Composite | −0.255 | 0.253 |
 
-Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.379, −0.087, +0.169, −0.222.
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.379, −0.086, +0.167, −0.222.
 
 ## Key observations
 

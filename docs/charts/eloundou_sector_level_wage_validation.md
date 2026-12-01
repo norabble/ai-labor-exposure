@@ -17,7 +17,7 @@ Same layout as `eloundou_sector_level_employment_validation.png` but with the gr
 | 2024→2025 | +0.055 | 0.807 |
 | Composite | −0.416 | 0.054 |
 
-Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.394, −0.333, +0.298, −0.345.
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.394, −0.333, +0.296, −0.345.
 
 ## The 2022→23 negative correlation is mostly a post-COVID confound
 

@@ -17,7 +17,7 @@ Same layout as `sector_level_employment_validation.png` but with the growth of e
 | 2024→2025 | −0.131 | 0.561 |
 | Composite | −0.211 | 0.346 |
 
-Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.108, −0.297, +0.104, −0.218.
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.108, −0.297, +0.105, −0.218.
 
 ## Key observations
 

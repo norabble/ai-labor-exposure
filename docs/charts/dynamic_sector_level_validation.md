@@ -115,8 +115,7 @@ directly: **the naive no-equilibrium assumption reads lower than letting displac
 labor go somewhere, but not distinguishably so, and it does not lose the
 signal** — even the widest gap on the curve, against the pure-composition extreme
 (+0.497 at 100×), fails Steiger's test (p = 0.11). Unweighted, multiplier 0 was
-the worst point on the curve and the only one in the plotted range to lose
-significance. See `framework.md`
+the worst point on the curve and one of four rates in the sweep that were not significant. See `framework.md`
 § Robustness to the equilibration rate for the full sweep, and
 `data/output/equilibration_sensitivity.csv` for the generated table.
 

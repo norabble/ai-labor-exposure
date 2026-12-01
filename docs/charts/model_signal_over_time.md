@@ -44,7 +44,7 @@ periods and significant in 6 of them, at +0.437 to +0.581: 2007→08 (+0.437) an
 five periods of the 2010s recovery — 2010→11 (+0.438), 2011→12 (+0.463), 2014→15
 (+0.514), 2015→16 (+0.461) and 2017→18 (+0.581, p = 0.005) — well before any AI
 adoption. Unweighted, its pre-AI signal sat instead in the financial crisis
-(+0.41 to +0.51 in 2006→09). Sectors that the dynamic model predicts to gain workers (high
+(+0.39 to +0.51 in 2006→09). Sectors that the dynamic model predicts to gain workers (high
 Unbounded and Adversarial composition) were already growing faster in the pre-AI
 economy. This is the long-running secular transition from Bounded
 (supply-constrained) work toward demand-elastic work that industrialization and
@@ -73,7 +73,7 @@ sit inside that range, not beyond it, and all of them, like the composite, rest
 on Office and Administrative Support (see `sector_level_employment_validation.md`).
 The penetration-weighted term identifies clerical work, and clerical work was
 shrinking long before generative AI. Unweighted, the pre-AI analog looked
-smaller (−0.15 to −0.27 in 2016→19) and the AI era larger.
+smaller (−0.15 to −0.32 in 2016→19) and the AI era larger.
 
 **The financial crisis (2007→09)** leaves the dynamic model positive (+0.437 in
 2007→08, +0.279 in 2008→09) and the rebound-adjusted model near zero (−0.064,
@@ -215,9 +215,8 @@ and Mathematical retains four small mathematics occupations, 3% of its
 employment, in every year before 2019, so a survivor-based sector growth rate
 for that sector would have been the growth of actuaries and statisticians
 standing in for software developers. Major-group codes are the same across SOC
-2000, 2010 and 2018, so the totals series is complete for all 22 sectors in all
-20 periods. Switching to it lowered several pre-AI points — the dynamic model's
-unweighted 2009→10 r fell from +0.35 to +0.02 and the rebound-adjusted 2016→19
+2000, 2010 and 2018, so the totals series is complete for all 22 sectors in all 26 periods. Switching to it lowered several pre-AI points — the dynamic model's
+unweighted 2009→10 r fell from +0.35 to +0.00 and the rebound-adjusted 2016→19
 values roughly halved — while the AI-era points moved little.
 
 Two level breaks remain even at major-group level, because the SOC revisions

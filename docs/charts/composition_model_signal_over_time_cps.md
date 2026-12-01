@@ -124,7 +124,7 @@ Each period's r is weighted by CPS start-of-period group employment.
 `composition_net_change`; measured 2026-12-01): pre-2022 mean r = +0.535 (n=37
 periods, 10 individually significant), AI-era mean r = +0.274 (n=4 periods, 1
 significant), difference −0.261, Welch p = 0.299 — not distinguishable from
-zero. Unweighted: +0.425, +0.250, Welch p = 0.430.
+zero. Unweighted: +0.425, +0.247, Welch p = 0.430.
 
 **Cycle decomposition** (`composition_cycle_decomposition_cps.csv`,
 `composition_net_change`, n=41 periods, R² = 0.033): intercept +0.5974

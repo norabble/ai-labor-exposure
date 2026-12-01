@@ -390,7 +390,7 @@ conservation.** At multiplier 0 — displaced labor simply disappears — r = +0
 (p = 0.0031), below every rate from 0.05× to 5× and below the pinned +0.715. The
 pure-composition end of the curve is lower still: +0.556 at 10× and +0.497 at
 100×. Unweighted, multiplier 0 was the lowest point on the curve (+0.351,
-p = 0.109) and the one that lost significance; weighted, neither holds. Even the
+p = 0.109), one of four rates that were not significant (0×, 0.05×, 0.10× and 100×); weighted, every rate is. Even the
 widest gap on the curve fails Steiger's test (below), and the gap at multiplier 0
 is smaller, so this sweep neither refutes the no-equilibrium assumption nor shows
 it fits worse. The plateau, with both extremes keeping the signal, is the
@@ -913,7 +913,7 @@ result above, `composition_net_change` on the CPS instrument is a null
 employment): the AI-era mean r (+0.274, n=4 periods) is not distinguishable
 from the pre-2022 mean (+0.535, n=37 periods; Welch p = 0.299), and the cycle
 decomposition's `ai_era` term is negative and non-significant (−0.316,
-p = 0.268, n=41 periods, R² = 0.033). Unweighted these read +0.250, +0.425,
+p = 0.268, n=41 periods, R² = 0.033). Unweighted these read +0.247, +0.425,
 p = 0.430 and R² = 0.025. Under
 this project's anachronism rule — 2025 O\*NET labels are strong evidence when
 they still produce a positive result, but uninformative rather than
@@ -1330,7 +1330,7 @@ Measured 2026-12-01 from `forecast_slope_decomposition.csv`, main specification,
 | OEWS 1999–2025 | +0.0569 (se 0.0080, p < 0.0001) | +0.0045 (se 0.0096, p = 0.64) | **+1.0577** (se 0.2105, p = 0.0001) | 22 | 0.604 |
 | CPS rollup 1983–2025 | +0.0802 (se 0.0112, p < 0.0001) | −0.0085 (se 0.0157, p = 0.59) | −0.7158 (se 0.4280, p = 0.10) | 40 | 0.089 |
 
-With unweighted Stage 1 slopes these were: OEWS β_cycle +0.0523 (p < 0.0001) and β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
+The figures published before weighting (measured 2026-10-02, unweighted Stage 1 slopes) were: OEWS β_cycle +0.0523 (p < 0.0001) and β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
 
 Sensitivity of β_AI (same file):
 

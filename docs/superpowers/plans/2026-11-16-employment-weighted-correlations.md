@@ -188,8 +188,8 @@
 - [x] **Step 2:** `docs/framework.md` — add a short "How correlations are weighted" subsection stating the rule, the exclusions and why; then replace every measured correlation, p-value, range and count with the re-run's value using `record-measured-result`.
 - [x] **Step 3:** `docs/charts/*.md`, `docs/model_vs_observed_exposure.md`, `README.md` — the same replacement. Where a significance statement or a reading changes, rewrite the sentence, not just the number.
 - [x] **Step 4:** `CLAUDE.md` — one Key Design Decisions paragraph on the weighting rule and `weighted_stats.py`.
-- [ ] **Step 5:** Run `claims-auditor` over the changed docs and `inference-reviewer` over changed interpretations; fix what they report.
-- [ ] **Step 6:** `make test && make lint`; commit.
+- [x] **Step 5:** Run `claims-auditor` over the changed docs and `inference-reviewer` over changed interpretations; fix what they report.
+- [x] **Step 6:** `make test && make lint`; commit.
 
 ## Deviations log
 
@@ -222,3 +222,4 @@
   - Pre-existing errors corrected on the way, not caused by weighting: "one of three sectors with negative growth" (four), "the only large sector" to shrink (Production also did), the dynamic model "flipping negative" in the financial crisis (it did not), the gross models reading negative in 2019→20 (positive), the era-test period counts in § Limitations (21/24, not 15/18), and the CPS partial-year month count (10, after a data refresh).
   - Found, not changed: `validate_bls.py`'s observed-coverage-versus-rebound-adjusted correlation (r = 0.713, `observed_vs_rebound_adjusted_exposure.md`) uses `stats.pearsonr` over occupations. It compares two score vectors and tests no growth, like the G4 gate, but the exclusion list in `docs/framework.md` does not name it; it is left for a decision.
   - Also in that branch: `dynamic_model_winners_losers.png` went stale under pandas 3.1 with no value changing, because 25 occupations tie at the maximum score and an unstable sort chose 20 of them. `select_winners_losers` now breaks ties by title.
+- **Task 10 Step 5 — reviews run on the follow-up branch (2026-12-01).** `inference-reviewer` reported 25 findings and all were applied: weighted p-values are read as nominal where the weights concentrate a result, per-period and per-survey tallies against one predicted vector are no longer offered as cumulative, untested differences between models are marked untested, nulls are read as undetected rather than absent, and the AI-era increment is stated as consistent with the data but not established. `claims-auditor` checked about 420 figures and flagged 15, all corrected: 3 weighted values, 10 earlier unweighted values (four of them in the third decimal), and 2 count words ("only one that lost significance" — four sweep rates were non-significant unweighted, already wrong on `main`; "only in 2024→2025" — 4 of 8 rows). The pre-weighting forecast β values are labelled as the figures published on 2026-10-02, because a refit on today's data reproduces them only approximately.

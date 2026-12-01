@@ -91,8 +91,7 @@ occupations), no dependent-correlation test has been run, and most of the signal
 is between-sector, so this suggests rather than establishes that the demand-type
 discount helps: an Unbounded or Adversarial occupation with the same raw
 coverage as a Bounded one receives a lower exposure score, and those occupations
-do not appear to be shedding employment at the same rate. Unweighted, the advantage appeared only in 2024→2025 among penetrated
-occupations (−0.219 against −0.175).
+do not appear to be shedding employment at the same rate. Unweighted, it appeared in 4 of the 8 rows, the 2024→2025 and composite rows (penetrated 2024→2025: −0.219 against −0.175).
 
 ### Employment — dynamic net change
 
@@ -222,7 +221,7 @@ to 19.5M). The
 penetration-weighted displacement term identifies clerical work, and clerical
 work was shrinking long before generative AI; the AI-era readings sit inside that
 pre-AI range rather than above it. Unweighted, the pre-AI analog looked smaller
-(−0.15 to −0.27 in 2016→19) and the AI era larger.
+(−0.15 to −0.32 in 2016→19) and the AI era larger.
 
 Definitive attribution of either signal to AI specifically would require
 OEWS 2025→2026 annual data (not yet available) and, more fundamentally, a

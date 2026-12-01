@@ -17,7 +17,7 @@ Same layout as `anthropic_observed_sector_level_employment_validation.png` but w
 | 2024→2025 | −0.069 | 0.761 |
 | Composite | −0.476 | 0.025 |
 
-Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.442 (p = 0.040), −0.484 (p = 0.022), +0.190, −0.502 (p = 0.017).
+Weighted by each sector's start-of-period employment (2022 for the composite); measured 2026-12-01 from the validate stage, n = 22 sectors. Unweighted: −0.442 (p = 0.040), −0.484 (p = 0.022), +0.191, −0.502 (p = 0.017).
 
 ## Sectors with high observed coverage had the weakest median-wage growth
 

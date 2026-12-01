@@ -1,5 +1,7 @@
 # Employment-Weighted Correlations Implementation Plan
 
+**Status:** complete — results prose re-measured in #45 (code in #44).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every correlation and fitted slope whose units are sectors, occupation groups or occupations weights each unit by its employment, so a 1.3M-worker sector no longer counts the same as an 18M-worker one.

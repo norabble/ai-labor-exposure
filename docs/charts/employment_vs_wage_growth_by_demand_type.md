@@ -1,5 +1,9 @@
 # Composite Employment vs. Wage Growth by Demand Type
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 **File:** `employment_vs_wage_growth_by_demand_type.png`
 
 ![Composite Employment vs. Wage Growth by Demand Type](images/employment_vs_wage_growth_by_demand_type.png)

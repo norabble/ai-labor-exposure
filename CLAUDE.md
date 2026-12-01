@@ -75,6 +75,17 @@ particular where `validate_bls.py` collapses several O\*NET occupations into one
 Aggregating the percentages with `mean` while taking the label with `first` silently produced 8
 SOC codes, Chief Executives among them, whose label contradicted their own composition.
 
+**Correlations are employment-weighted, through one module.** Every correlation or fitted slope
+whose units are sectors, occupation groups or occupations goes through `weighted_stats.py`
+(`weighted_pearson`, `weighted_linear_fit`, `weighted_mean`), never a bare `stats.pearsonr` or
+`stats.linregress`. The weight is start-of-period employment from the same table the growth comes
+from — `start_employment_column` maps a growth column to its `TOT_EMP_<start>` column, 2022 for the
+composite — so OEWS tests use OEWS employment and CPS tests use CPS employment. Output files keep
+the unweighted figure in a `_unweighted` column. Deliberately unweighted: correlations whose units
+are years, the G4 crosswalk gate, Spearman correlations, and the Displaced Worker share measure
+(a share already scales with size; the rate measure is weighted). See `docs/framework.md` § How
+correlations are weighted.
+
 ## Release Pipeline
 
 Push a `v*` tag to cut a GitHub release with all pipeline outputs attached as assets:

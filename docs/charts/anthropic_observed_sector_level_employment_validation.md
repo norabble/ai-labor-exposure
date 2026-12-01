@@ -1,5 +1,9 @@
 # Anthropic Observed Exposure: Sector-Level Employment Validation
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 **File:** `anthropic_observed_sector_level_employment_validation.png`
 
 ![Anthropic Observed Sector-Level Employment Validation](images/anthropic_observed_sector_level_employment_validation.png)

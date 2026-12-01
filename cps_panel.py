@@ -420,7 +420,8 @@ def build_year_over_year_growth(panel_df: pd.DataFrame, year_ago_month: str, lat
     """
     Per-major-group employment growth for one year-over-year month pair.
 
-    Returns soc_major and emp_growth_year_over_year. Unlike build_growth_frame this
+    Returns soc_major, emp_growth_year_over_year and year_ago_employment (the
+    start-of-window employment that weights the group). Unlike build_growth_frame this
     takes an explicit pair rather than the derived comparison windows, so callers
     can walk every pair the panel supports.
     """
@@ -432,7 +433,8 @@ def build_year_over_year_growth(panel_df: pd.DataFrame, year_ago_month: str, lat
     year_ago_employment = employment_by_month_df[year_ago_month]
     latest_employment = employment_by_month_df[latest_month]
     growth_series = (latest_employment - year_ago_employment) / year_ago_employment
-    return growth_series.dropna().rename("emp_growth_year_over_year").reset_index()
+    growth_df = pd.DataFrame({"emp_growth_year_over_year": growth_series, "year_ago_employment": year_ago_employment})
+    return growth_df.dropna(subset=["emp_growth_year_over_year"]).reset_index()
 
 
 def build_growth_frame(panel_df: pd.DataFrame, windows: CpsComparisonWindows) -> pd.DataFrame:

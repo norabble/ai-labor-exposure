@@ -1,5 +1,9 @@
 # Sector-Adjusted Employment and Wage Growth
 
+> **The figures in this text predate employment weighting.** The chart above and the output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
+
 **Files:** `sector_adjusted_employment_growth.png`, `sector_adjusted_wage_growth.png`
 
 ![Sector-Adjusted Employment Growth](images/sector_adjusted_employment_growth.png)

@@ -106,6 +106,47 @@ class TestReliability:
         expected = 1 - 0.02 / observed_variance
         assert reliability_for_units(panel_df, 2010, 2011, pd.Index([1, 2, 3, 4])) == pytest.approx(expected)
 
+    @staticmethod
+    def _uneven_panel(start_year=2010):
+        # Unit 1 is huge and precisely measured; units 2-4 are small and noisy.
+        cells = []
+        for code, (start, end, variance) in enumerate(
+            [(100_000.0, 110_000.0, 4.0), (100.0, 120.0, 25.0), (100.0, 90.0, 25.0), (100.0, 160.0, 25.0)], start=1
+        ):
+            cells += [(start_year, code, start, variance), (start_year + 1, code, end, variance)]
+        return panel_rows(cells)
+
+    def test_reliability_uses_same_weights_as_fit(self):
+        """Weighted by start employment: equal sizes reproduce the unweighted figure, unequal sizes follow the formula."""
+        levels, endings = [100.0] * 4, [100.0, 120.0, 140.0, 160.0]
+        cells = []
+        for code, (start, end) in enumerate(zip(levels, endings), start=1):
+            cells += [(2010, code, start, 3.0), (2011, code, end, 3.0)]
+        equal_panel_df = panel_rows(cells)
+        units = pd.Index([1, 2, 3, 4])
+        assert reliability_for_units(equal_panel_df, 2010, 2011, units, weight_by_employment=True) == pytest.approx(
+            reliability_for_units(equal_panel_df, 2010, 2011, units)
+        )
+
+        uneven_panel_df = self._uneven_panel()
+        growth_df = growth_frame(uneven_panel_df, 2010, 2011)
+        weights = growth_df["start_employment"]
+        weighted_mean_growth = np.average(growth_df["growth"], weights=weights)
+        weighted_variance = np.average((growth_df["growth"] - weighted_mean_growth) ** 2, weights=weights) * 4 / 3
+        expected = 1 - np.average(growth_df["growth_variance"], weights=weights) / weighted_variance
+        weighted_reliability = reliability_for_units(uneven_panel_df, 2010, 2011, units, weight_by_employment=True)
+        assert weighted_reliability == pytest.approx(expected)
+        assert weighted_reliability != pytest.approx(reliability_for_units(uneven_panel_df, 2010, 2011, units))
+
+    def test_period_table_reports_weighted_and_unweighted_reliability(self):
+        # Years span 2022 because attach_growth_columns anchors its pre-AI composite there.
+        uneven_panel_df = self._uneven_panel(start_year=2021)
+        reliability_df = period_reliability(uneven_panel_df, build_detailed_trends(uneven_panel_df), cutoff=None)
+        row = reliability_df[reliability_df["period"] == "2021_2022"].iloc[0]
+        units = pd.Index([1, 2, 3, 4])
+        assert row["reliability"] == pytest.approx(reliability_for_units(uneven_panel_df, 2021, 2022, units, weight_by_employment=True))
+        assert row["reliability_unweighted"] == pytest.approx(reliability_for_units(uneven_panel_df, 2021, 2022, units))
+
     def test_period_table_reports_coverage(self):
         # Years span 2022 because attach_growth_columns anchors its pre-AI composite there, as the real panel does.
         panel_df = panel_rows([(2021, 4, 90.0, 4.0), (2022, 4, 100.0, 4.0), (2021, 8, 10.0, 25.0), (2022, 8, 10.0, 25.0)])

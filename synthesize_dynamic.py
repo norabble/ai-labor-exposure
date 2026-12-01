@@ -74,13 +74,13 @@ import warnings
 
 import matplotlib.pyplot as plt
 import pandas as pd
-import scipy.stats as stats
 import seaborn as sns
 from matplotlib.patches import Patch
 from matplotlib.ticker import PercentFormatter
 
 from chart_manifest import save_figure
 from plot_constants import DEMAND_PALETTE, SOC_MAJOR_GROUPS
+from weighted_stats import start_employment_column, weighted_pearson
 
 
 def attach_absorption_capacity(occupation_df: pd.DataFrame) -> pd.DataFrame:
@@ -233,6 +233,28 @@ def sector_growth_series(sector_growth_df: pd.DataFrame | None, growth_col: str,
     return sector_growth_df[growth_col].reindex(sector_index.astype(str))
 
 
+def sector_start_employment(sector_growth_df: pd.DataFrame | None, growth_col: str, sector_index: pd.Index) -> pd.Series | None:
+    """
+    Start-of-period employment per sector from the major-group table — the weight
+    every sector-level correlation uses when its growth comes from that table.
+    None exactly when `sector_growth_series` is None, so the two stay paired.
+
+    Raises when the table carries the growth column but not the matching
+    `TOT_EMP_<start>` column, or matches none of the requested sectors (a string
+    versus integer sector-code mismatch) — either would otherwise shrink the
+    correlation's n silently.
+    """
+    if sector_growth_df is None or growth_col not in sector_growth_df.columns:
+        return None
+    employment_column = start_employment_column(growth_col)
+    if employment_column not in sector_growth_df.columns:
+        raise ValueError(f"Sector growth table has {growth_col} but not {employment_column}, so its sectors cannot be weighted")
+    sector_employment = pd.to_numeric(sector_growth_df[employment_column], errors="coerce").reindex(sector_index.astype(str))
+    if len(sector_index) and sector_employment.notna().sum() == 0:
+        raise ValueError(f"Sector growth table matched no sector for {growth_col}: check that sector codes are strings in both tables")
+    return sector_employment
+
+
 def compute_equilibration_sensitivity(
     dynamic_validation_df: pd.DataFrame,
     employment_col: str,
@@ -255,8 +277,8 @@ def compute_equilibration_sensitivity(
     Requires `gross_displacement`, `pct_unbounded`, `pct_adversarial`, the
     employment column, the growth column, and a SOC major group column. Sector
     growth is read from `sector_growth_df` when given. Returns one row per
-    multiplier with the resulting sector-level Pearson r, p-value, and sector
-    count.
+    multiplier with the resulting employment-weighted sector-level Pearson r,
+    its p-value, the unweighted r, and sector count.
     """
     required_columns = [employment_col, growth_col, "pct_unbounded", "pct_adversarial", "gross_displacement"]
     scored_df = dynamic_validation_df.dropna(subset=required_columns).copy()
@@ -268,13 +290,16 @@ def compute_equilibration_sensitivity(
         swept_scalar = multiplier * conservation_scalar
         scored_df = scored_df.assign(swept_net_change=swept_scalar * scored_df["absorption_capacity"] - scored_df["gross_displacement"])
         sector_means_df = _sector_weighted_means(scored_df, "swept_net_change", growth_col, employment_col, soc_major_col, sector_growth_df)
-        sector_r, sector_p = stats.pearsonr(sector_means_df["sector_score"], sector_means_df["sector_growth"])
+        sector_correlation = weighted_pearson(
+            sector_means_df["sector_score"], sector_means_df["sector_growth"], sector_means_df["sector_employment"]
+        )
         sensitivity_rows.append(
             {
                 "equilibration_multiplier": multiplier,
                 "absorption_scalar": swept_scalar,
-                "sector_r": sector_r,
-                "sector_p": sector_p,
+                "sector_r": sector_correlation.r,
+                "sector_p": sector_correlation.p,
+                "sector_r_unweighted": sector_correlation.unweighted_r,
                 "n_sectors": len(sector_means_df),
             }
         )
@@ -297,12 +322,17 @@ def _sector_weighted_means(
     Employment-weighted mean score per SOC major group, paired with that group's
     growth — from the major-group totals when `sector_growth_df` is given,
     otherwise the employment-weighted mean growth of the scored occupations.
+
+    `sector_employment` is the weight for the sector-level correlation: the
+    major-group table's start-of-period employment when that table supplies the
+    growth, otherwise the summed employment of the scored occupations.
     """
     sector_means_df = scored_df.groupby(soc_major_col).apply(
         lambda group_df: pd.Series(
             {
                 "sector_score": (group_df[score_col] * group_df[employment_col]).sum() / group_df[employment_col].sum(),
                 "sector_growth": (group_df[growth_col] * group_df[employment_col]).sum() / group_df[employment_col].sum(),
+                "sector_employment": group_df[employment_col].sum(),
             }
         ),
         include_groups=False,
@@ -310,7 +340,8 @@ def _sector_weighted_means(
     total_growth = sector_growth_series(sector_growth_df, growth_col, sector_means_df.index)
     if total_growth is not None:
         sector_means_df["sector_growth"] = total_growth.values
-    return sector_means_df.dropna(subset=["sector_score", "sector_growth"])
+        sector_means_df["sector_employment"] = sector_start_employment(sector_growth_df, growth_col, sector_means_df.index).values
+    return sector_means_df.dropna(subset=["sector_score", "sector_growth", "sector_employment"])
 
 
 def compute_sector_jackknife(
@@ -332,21 +363,23 @@ def compute_sector_jackknife(
     """
     scored_df = dynamic_validation_df.dropna(subset=[employment_col, growth_col, score_col, soc_major_col])
     sector_means_df = _sector_weighted_means(scored_df, score_col, growth_col, employment_col, soc_major_col, sector_growth_df)
-    full_sample_r, full_sample_p = stats.pearsonr(sector_means_df["sector_score"], sector_means_df["sector_growth"])
+    full_sample = weighted_pearson(sector_means_df["sector_score"], sector_means_df["sector_growth"], sector_means_df["sector_employment"])
 
     jackknife_rows = []
     for dropped_sector in sector_means_df.index:
         remaining_df = sector_means_df.drop(dropped_sector)
-        sector_r, sector_p = stats.pearsonr(remaining_df["sector_score"], remaining_df["sector_growth"])
+        remaining = weighted_pearson(remaining_df["sector_score"], remaining_df["sector_growth"], remaining_df["sector_employment"])
         jackknife_rows.append(
             {
                 "dropped_sector": dropped_sector,
                 "dropped_sector_name": SOC_MAJOR_GROUPS.get(dropped_sector, "Other"),
-                "sector_r": sector_r,
-                "sector_p": sector_p,
+                "sector_r": remaining.r,
+                "sector_p": remaining.p,
+                "sector_r_unweighted": remaining.unweighted_r,
                 "n_sectors": len(remaining_df),
-                "full_sample_r": full_sample_r,
-                "full_sample_p": full_sample_p,
+                "full_sample_r": full_sample.r,
+                "full_sample_p": full_sample.p,
+                "full_sample_r_unweighted": full_sample.unweighted_r,
             }
         )
 
@@ -541,6 +574,9 @@ def plot_dynamic_sector_level_validation(
         total_growth = sector_growth_series(sector_growth_df, growth_col, pd.Index(major_index.values))
         if total_growth is not None:
             sector_agg_df[growth_key] = total_growth.values
+    table_employment = sector_start_employment(sector_growth_df, "emp_growth_composite", pd.Index(major_index.values))
+    if table_employment is not None:
+        sector_agg_df["sector_employment"] = table_employment.values
     sector_agg_df = sector_agg_df.reset_index()
     sector_agg_df = sector_agg_df.merge(
         sector_source_df.groupby("soc_group")[employment_col].sum().rename("total_emp").reset_index(),
@@ -553,12 +589,20 @@ def plot_dynamic_sector_level_validation(
         .sort_values(employment_col, ascending=False)
         .drop_duplicates("soc_group")[["soc_group", "dominant_demand"]]
     )
+    if "sector_employment" not in sector_agg_df.columns:
+        sector_agg_df["sector_employment"] = sector_agg_df["total_emp"]
     sector_agg_df = sector_agg_df.merge(sector_dominant_df, on="soc_group").dropna(
-        subset=["sector_net_change", "emp_growth", "wage_growth"]
+        subset=["sector_net_change", "emp_growth", "wage_growth", "sector_employment"]
     )
 
-    sector_r_emp, sector_p_emp = stats.pearsonr(sector_agg_df["sector_net_change"], sector_agg_df["emp_growth"])
-    sector_r_wage, sector_p_wage = stats.pearsonr(sector_agg_df["sector_net_change"], sector_agg_df["wage_growth"])
+    employment_correlation = weighted_pearson(
+        sector_agg_df["sector_net_change"], sector_agg_df["emp_growth"], sector_agg_df["sector_employment"]
+    )
+    wage_correlation = weighted_pearson(
+        sector_agg_df["sector_net_change"], sector_agg_df["wage_growth"], sector_agg_df["sector_employment"]
+    )
+    sector_r_emp, sector_p_emp = employment_correlation.r, employment_correlation.p
+    sector_r_wage, sector_p_wage = wage_correlation.r, wage_correlation.p
 
     sns.set_theme(style="whitegrid")
     fig, (ax_emp, ax_wage) = plt.subplots(1, 2, figsize=(16, 8))
@@ -591,7 +635,7 @@ def plot_dynamic_sector_level_validation(
         ax.axvline(0, color="grey", linestyle="--", linewidth=0.8)
         ax.set_xlabel("Sector Mean Net Employment Change, employment-weighted (dynamic model)", fontsize=10)
         ax.set_ylabel(ylabel, fontsize=10)
-        ax.set_title(f"r = {r_val:.3f}, p = {p_val:.3f}, n = {len(sector_agg_df)}", fontsize=11)
+        ax.set_title(f"employment-weighted r = {r_val:.3f}, p = {p_val:.3f}, n = {len(sector_agg_df)}", fontsize=11)
         ax.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
         ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
 
@@ -607,5 +651,5 @@ def plot_dynamic_sector_level_validation(
     print(f"  Saved {output_dir}/dynamic_sector_level_validation.png")
 
     print(f"\n── Dynamic Sector-Level Validation (n={len(sector_agg_df)}) ──")
-    print(f"Employment: r = {sector_r_emp:.3f}, p = {sector_p_emp:.3f}")
-    print(f"Wage:       r = {sector_r_wage:.3f}, p = {sector_p_wage:.3f}")
+    print(f"Employment: weighted r = {sector_r_emp:.3f}, p = {sector_p_emp:.3f} (unweighted r = {employment_correlation.unweighted_r:.3f})")
+    print(f"Wage:       weighted r = {sector_r_wage:.3f}, p = {sector_p_wage:.3f} (unweighted r = {wage_correlation.unweighted_r:.3f})")

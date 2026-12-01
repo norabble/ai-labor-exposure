@@ -4,6 +4,10 @@ This document defines the terminology and model assumptions for the AI labor
 exposure analysis. It is the authoritative reference for how key terms are used
 across the codebase, documentation, and outputs.
 
+> **The measured figures in this document predate employment weighting.** Charts and output files are
+> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
+> unweighted results and have not yet been re-measured. See § How correlations are weighted below.
+
 ## Project Goal
 
 This project produces two complementary model outputs:
@@ -206,6 +210,54 @@ observed penetration expected to be absorbed by demand rebound, leaving the
 remainder as persistent structural exposure. They are intentionally exposed as
 tunable research parameters and should be calibrated against elasticity data
 when that becomes available.
+
+## How correlations are weighted
+
+Every correlation in this project whose units are sectors, occupation groups or
+occupations weights each unit by its employment. An unweighted correlation over
+22 sectors counts Life, Physical, and Social Science (about 1.3M workers) the
+same as Office and Administrative Support (about 18M), and the smallest units
+are also the ones a survey measures least precisely. Weighting makes each figure
+describe the typical worker's sector or occupation rather than the typical
+sector or occupation.
+
+The rule, implemented once in `weighted_stats.py`:
+
+- **The weight is start-of-period employment.** For growth from year *a* to year
+  *b* the weight is employment in year *a*; for the composite it is 2022. A unit
+  is never weighted by its own outcome.
+- **The weight comes from the same table as the growth.** OEWS tests are weighted
+  by OEWS employment and CPS tests by CPS employment; the two are never crossed.
+  At sector level the weight is the major-group total that also supplies the
+  growth, not the sum of the scored occupations.
+- **The p-value** is the two-sided t-test on r·√((n − 2)/(1 − r²)) with n − 2
+  degrees of freedom, n being the number of units. With equal weights it equals
+  the ordinary Pearson p-value. It does not adjust for the weights concentrating
+  the result in fewer units, so read it with the leave-one-out ranges.
+- **The unweighted value is kept.** Each output file that reports a correlation
+  carries it in a column suffixed `_unweighted`.
+- **Fitted slopes follow the same rule.** The forecast's yearly slope (Stage 1) is
+  a least-squares fit weighted by start-year sector employment, and chart fit
+  lines are the weighted line.
+- **Composites are employment-weighted means of their components** — a sector
+  score from its occupations, a demand type's mean growth from its occupations.
+  The one exception is collapsing several O\*NET occupations into one SOC code,
+  where no employment exists below the SOC code and the mean is unweighted.
+
+Left unweighted, deliberately:
+
+- correlations whose units are years (fit strength against the displacement
+  rate or against calendar year), where there is no employment to weight by;
+- the crosswalk quality gate G4, which compares two score vectors and tests no
+  growth;
+- every Spearman rank correlation;
+- the Displaced Worker Supplement **share** measure and its group-size
+  benchmark: a share already scales with group size, so weighting by employment
+  would count size twice. The **rate** measure is weighted.
+
+Weighting raises the leverage of the largest units. Office and Administrative
+Support is both the largest sector and the one with the most extreme dynamic
+score, so the leave-one-sector-out range matters more under weighting, not less.
 
 ## Dynamic Labor Equilibrium Model
 

@@ -16,7 +16,6 @@ These are pure-function tests over synthetic frames; they need no downloaded dat
 
 import pandas as pd
 import pytest
-from scipy import stats
 
 from analyze_bls import attach_growth_columns, select_detailed_rows, select_major_group_rows
 from synthesize_dynamic import compute_dynamic_equilibrium, compute_equilibration_sensitivity, compute_sector_jackknife
@@ -31,6 +30,7 @@ from synthesize_impacts import (
     rollup_to_occupation,
 )
 from validate_bls import _sort_period, build_unit_scores
+from weighted_stats import weighted_pearson
 
 
 def _task_df(rows):
@@ -286,24 +286,61 @@ class TestEquilibrationSensitivity:
         """At multiplier 0 nothing is reabsorbed, so the score is −gross_displacement."""
         validation_df = self._validation_df()
         result = compute_equilibration_sensitivity(validation_df, "employment", "emp_growth_composite", multipliers=(0.0,))
-        expected_r = stats.pearsonr(-validation_df["gross_displacement"], validation_df["emp_growth_composite"])[0]
-        assert result.iloc[0]["sector_r"] == pytest.approx(expected_r)
+        expected = weighted_pearson(
+            -validation_df["gross_displacement"], validation_df["emp_growth_composite"], validation_df["employment"]
+        )
+        assert result.iloc[0]["sector_r"] == pytest.approx(expected.r)
+        assert result.iloc[0]["sector_r_unweighted"] == pytest.approx(expected.unweighted_r)
 
     def test_sweep_uses_sector_growth_table_when_given(self):
         validation_df = self._validation_df()
-        sector_growth_df = pd.DataFrame({"emp_growth_composite": [0.08, 0.01, -0.05]}, index=pd.Index(["11", "13", "15"], name="soc_major"))
+        sector_growth_df = pd.DataFrame(
+            {"emp_growth_composite": [0.08, 0.01, -0.05], "TOT_EMP_2022": [100.0, 100.0, 100.0]},
+            index=pd.Index(["11", "13", "15"], name="soc_major"),
+        )
         result = compute_equilibration_sensitivity(
             validation_df, "employment", "emp_growth_composite", multipliers=(1.0,), sector_growth_df=sector_growth_df
         )
         assert result.iloc[0]["sector_r"] < 0
+
+    def test_sector_weights_come_from_the_growth_table(self):
+        """With the major-group table in use, its start-year employment is the weight, not the scored occupations'."""
+        validation_df = self._validation_df()
+        growth_values, table_employment = [0.08, 0.01, -0.05], [5.0, 1.0, 900.0]
+        sector_growth_df = pd.DataFrame(
+            {"emp_growth_composite": growth_values, "TOT_EMP_2022": table_employment}, index=pd.Index(["11", "13", "15"], name="soc_major")
+        )
+        result = compute_equilibration_sensitivity(
+            validation_df, "employment", "emp_growth_composite", multipliers=(0.0,), sector_growth_df=sector_growth_df
+        )
+        expected = weighted_pearson(-validation_df["gross_displacement"], growth_values, table_employment)
+        assert result.iloc[0]["sector_r"] == pytest.approx(expected.r)
+
+    def test_sector_weights_raise_on_unmatched_sector(self):
+        """An integer-keyed growth table matches no string sector code; that must raise, not shrink n."""
+        sector_growth_df = pd.DataFrame(
+            {"emp_growth_composite": [0.08, 0.01, -0.05], "TOT_EMP_2022": [100.0, 100.0, 100.0]},
+            index=pd.Index([11, 13, 15], name="soc_major"),
+        )
+        with pytest.raises(ValueError, match="matched no sector"):
+            compute_equilibration_sensitivity(
+                self._validation_df(), "employment", "emp_growth_composite", multipliers=(1.0,), sector_growth_df=sector_growth_df
+            )
+
+    def test_sector_weights_raise_when_growth_table_lacks_start_employment(self):
+        sector_growth_df = pd.DataFrame({"emp_growth_composite": [0.08, 0.01, -0.05]}, index=pd.Index(["11", "13", "15"], name="soc_major"))
+        with pytest.raises(ValueError, match="TOT_EMP_2022"):
+            compute_equilibration_sensitivity(
+                self._validation_df(), "employment", "emp_growth_composite", multipliers=(1.0,), sector_growth_df=sector_growth_df
+            )
 
     def test_unit_multiplier_matches_the_fitted_model(self):
         """Multiplier 1 must reproduce the net_employment_change the model actually publishes."""
         validation_df = self._validation_df()
         fitted_df = compute_dynamic_equilibrium(validation_df, "employment")
         result = compute_equilibration_sensitivity(validation_df, "employment", "emp_growth_composite", multipliers=(1.0,))
-        expected_r = stats.pearsonr(fitted_df["net_employment_change"], validation_df["emp_growth_composite"])[0]
-        assert result.iloc[0]["sector_r"] == pytest.approx(expected_r)
+        expected = weighted_pearson(fitted_df["net_employment_change"], validation_df["emp_growth_composite"], validation_df["employment"])
+        assert result.iloc[0]["sector_r"] == pytest.approx(expected.r)
 
 
 class TestBlsRowSelection:
@@ -435,9 +472,10 @@ class TestSectorJackknife:
         validation_df = self._validation_df()
         result = compute_sector_jackknife(validation_df, "employment", "emp_growth_composite", "net_employment_change")
         remaining_df = validation_df[validation_df["soc_major"] != "11"]
-        expected_r = stats.pearsonr(remaining_df["net_employment_change"], remaining_df["emp_growth_composite"])[0]
+        expected = weighted_pearson(remaining_df["net_employment_change"], remaining_df["emp_growth_composite"], remaining_df["employment"])
         dropped_11 = result[result["dropped_sector"] == "11"].iloc[0]
-        assert dropped_11["sector_r"] == pytest.approx(expected_r)
+        assert dropped_11["sector_r"] == pytest.approx(expected.r)
+        assert dropped_11["sector_r_unweighted"] == pytest.approx(expected.unweighted_r)
 
     def test_uses_sector_growth_table_when_given(self):
         """
@@ -447,7 +485,8 @@ class TestSectorJackknife:
         """
         validation_df = self._validation_df()
         sector_growth_df = pd.DataFrame(
-            {"emp_growth_composite": [0.08, 0.06, 0.01, -0.05]}, index=pd.Index(["11", "13", "15", "29"], name="soc_major")
+            {"emp_growth_composite": [0.08, 0.06, 0.01, -0.05], "TOT_EMP_2022": [100.0, 100.0, 100.0, 100.0]},
+            index=pd.Index(["11", "13", "15", "29"], name="soc_major"),
         )
         result = compute_sector_jackknife(
             validation_df, "employment", "emp_growth_composite", "net_employment_change", sector_growth_df=sector_growth_df
@@ -457,9 +496,12 @@ class TestSectorJackknife:
     def test_carries_the_full_sample_correlation_for_reference(self):
         validation_df = self._validation_df()
         result = compute_sector_jackknife(validation_df, "employment", "emp_growth_composite", "net_employment_change")
-        expected_r = stats.pearsonr(validation_df["net_employment_change"], validation_df["emp_growth_composite"])[0]
+        expected = weighted_pearson(
+            validation_df["net_employment_change"], validation_df["emp_growth_composite"], validation_df["employment"]
+        )
         assert result["full_sample_r"].nunique() == 1
-        assert result["full_sample_r"].iloc[0] == pytest.approx(expected_r)
+        assert result["full_sample_r"].iloc[0] == pytest.approx(expected.r)
+        assert result["full_sample_r_unweighted"].iloc[0] == pytest.approx(expected.unweighted_r)
 
 
 class TestBuildPenetrationLookup:

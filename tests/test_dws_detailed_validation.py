@@ -10,6 +10,7 @@ from dws_detailed_validation import (
     latest_complete_employment,
     predicted_by_group,
 )
+from weighted_stats import weighted_pearson
 
 GROUPS = ["exec", "prof", "cleric", "retsales", "product", "operator"]
 
@@ -326,3 +327,29 @@ class TestRunWithdrawsOnAStaleG4Verdict:
         with pytest.warns(UserWarning, match="G4 did not pass in this run"):
             result = dws_detailed_validation.run(str(dws_seed_path), g4_passed_this_run=False)
         assert result is None
+
+
+class TestRateCorrelationWeighting:
+    @staticmethod
+    def _frames():
+        groups = ["a", "b", "c", "d", "e"]
+        observed_df = pd.DataFrame({"dorn_group": groups, "displaced_thousands": [1.0, 2.0, 3.0, 4.0, 30_000.0]})
+        predicted_df = pd.DataFrame({"dorn_group": groups, "predicted_rate": [0.01, 0.02, 0.03, 0.04, 0.001]})
+        employment_by_group = pd.Series([100.0, 100.0, 100.0, 100.0, 1_000_000.0], index=groups)
+        return observed_df, predicted_df, employment_by_group
+
+    def test_rate_correlation_weights_by_group_employment(self):
+        observed_df, predicted_df, employment_by_group = self._frames()
+        correlations = dws_detailed_validation._rate_correlation(observed_df, predicted_df, employment_by_group)
+        observed_rate = observed_df["displaced_thousands"].to_numpy() / employment_by_group.to_numpy()
+        expected = weighted_pearson(predicted_df["predicted_rate"], observed_rate, employment_by_group.to_numpy())
+        assert correlations["pearson_r"] == pytest.approx(expected.r)
+        assert correlations["pearson_p"] == pytest.approx(expected.p)
+        assert correlations["pearson_r_unweighted"] == pytest.approx(expected.unweighted_r)
+        assert abs(correlations["pearson_r"] - correlations["pearson_r_unweighted"]) > 0.01
+
+    def test_detailed_output_carries_the_unweighted_rate_column(self):
+        assert "pearson_r_unweighted" in dws_detailed_validation.OUTPUT_COLUMNS
+        comparison_df = build_detailed_displacement_comparison(*_inputs(lambda index: 5.0 * (index + 1)))
+        share_rows = comparison_df[comparison_df["measure"] == "share"]
+        assert share_rows["pearson_r_unweighted"].isna().all()

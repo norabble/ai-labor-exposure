@@ -66,15 +66,17 @@ def relative_standard_errors(panel_df: pd.DataFrame, universe: str = HEADLINE_UN
 
 
 def growth_frame(panel_df: pd.DataFrame, start_year: int, end_year: int, universe: str = HEADLINE_UNIVERSE) -> pd.DataFrame:
-    """Per unit: growth over the period, its delta-method sampling variance, and end-year employment."""
+    """Per unit: growth over the period, its delta-method sampling variance, and start- and end-year employment."""
     employment_df = wide_by_year(panel_df, universe, "employed_thousands")
     variance_df = wide_by_year(panel_df, universe, "sampling_variance")
     if start_year not in employment_df.columns or end_year not in employment_df.columns:
-        return pd.DataFrame(columns=["growth", "growth_variance", "end_employment"])
+        return pd.DataFrame(columns=["growth", "growth_variance", "start_employment", "end_employment"])
     start_level, end_level = employment_df[start_year], employment_df[end_year]
     level_ratio = end_level / start_level
     growth_variance = level_ratio**2 * (variance_df[end_year] / end_level**2 + variance_df[start_year] / start_level**2)
-    return pd.DataFrame({"growth": level_ratio - 1, "growth_variance": growth_variance, "end_employment": end_level}).dropna()
+    return pd.DataFrame(
+        {"growth": level_ratio - 1, "growth_variance": growth_variance, "start_employment": start_level, "end_employment": end_level}
+    ).dropna()
 
 
 def eligible_for_period(rse_df: pd.DataFrame, start_year: int, end_year: int, cutoff: float | None) -> pd.Index:
@@ -93,16 +95,40 @@ def fixed_set_units(rse_df: pd.DataFrame, cutoff: float) -> pd.Index:
 
 
 def reliability_for_units(
-    panel_df: pd.DataFrame, start_year: int, end_year: int, units: pd.Index, universe: str = HEADLINE_UNIVERSE
+    panel_df: pd.DataFrame,
+    start_year: int,
+    end_year: int,
+    units: pd.Index,
+    universe: str = HEADLINE_UNIVERSE,
+    weight_by_employment: bool = False,
 ) -> float:
-    """1 − mean sampling variance of growth / observed variance of growth, over the given units."""
+    """1 − mean sampling variance of growth / observed variance of growth, over the given units.
+
+    With `weight_by_employment`, both the mean and the variance are weighted by each
+    unit's start-of-period employment — the same weights the fit correlation uses, so
+    the noise-corrected r stays consistent with the weighted raw r. The weighted
+    variance carries the n/(n − 1) correction, so equal weights reproduce the
+    unweighted figure exactly.
+    """
     units_df = growth_frame(panel_df, start_year, end_year, universe).reindex(units).dropna()
+    if weight_by_employment:
+        units_df = units_df[units_df["start_employment"] > 0]
     if len(units_df) < 2:
         return float("nan")
-    observed_variance = units_df["growth"].var(ddof=1)
+    if weight_by_employment:
+        employment_weights = units_df["start_employment"]
+        weighted_mean_growth = np.average(units_df["growth"], weights=employment_weights)
+        unit_count = len(units_df)
+        observed_variance = float(
+            np.average((units_df["growth"] - weighted_mean_growth) ** 2, weights=employment_weights) * unit_count / (unit_count - 1)
+        )
+        noise_variance = float(np.average(units_df["growth_variance"], weights=employment_weights))
+    else:
+        observed_variance = units_df["growth"].var(ddof=1)
+        noise_variance = units_df["growth_variance"].mean()
     if not observed_variance > 0:
         return float("nan")
-    return float(1 - units_df["growth_variance"].mean() / observed_variance)
+    return float(1 - noise_variance / observed_variance)
 
 
 def period_reliability(
@@ -127,7 +153,8 @@ def period_reliability(
                 else np.nan,
                 "mean_growth_sampling_variance": float(eligible_growth_df["growth_variance"].mean()) if len(eligible_growth_df) else np.nan,
                 "observed_growth_variance": float(eligible_growth_df["growth"].var(ddof=1)) if len(eligible_growth_df) > 1 else np.nan,
-                "reliability": reliability_for_units(panel_df, start_year, end_year, units, universe),
+                "reliability": reliability_for_units(panel_df, start_year, end_year, units, universe, weight_by_employment=True),
+                "reliability_unweighted": reliability_for_units(panel_df, start_year, end_year, units, universe),
             }
         )
     return pd.DataFrame(reliability_rows)

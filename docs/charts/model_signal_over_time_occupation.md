@@ -1,9 +1,5 @@
 # Model Signal Over Time: Occupation-Level Baseline (1999→2025)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 **File:** `model_signal_over_time_occupation.png`
 
 ![Model Signal Over Time — Occupation Level](images/model_signal_over_time_occupation.png)
@@ -33,7 +29,7 @@ months.
 The sector-level chart (`model_signal_over_time.png`) aggregates occupations to 22
 SOC major groups first and correlates those 22 group means. That version has low
 power (n=22) but suppresses within-group noise by averaging. This chart operates on
-harmonized occupation units (n = 664-741 per period, median 739), giving much higher statistical
+harmonized occupation units (n = 655–696 per period, median 691), giving much higher statistical
 power — a much smaller |r| is detectable — but also more noise from individual
 occupation volatility.
 
@@ -43,26 +39,36 @@ The two charts are complementary:
 
 ## What the chart shows
 
-**The dynamic model's occupation-level signal is positive throughout the whole
-1999→2025 span.** The orange line stays above zero in all 26 periods and is
-significant in most of them, both before and after 2022 — peaking at r=+0.23
-(p<0.001) in 2008→09 and holding at r=+0.09 to +0.14 (p<0.05) across all three
-AI-era periods. Individual occupation employment growth is still driven by many
+Every point is weighted by each unit's start-of-period employment; figures
+measured 2026-12-01 from the validate stage's per-period correlations.
+
+**The dynamic model's occupation-level signal is positive from 2003→04 on, and
+strongest in the AI era.** The orange line is above zero in 22 of 26 periods and
+significant at the correct sign in 13 of them. Its three highest values are the
+three AI-era periods (+0.266, +0.302, +0.297, all p < 0.001); before that it is
+significant in 2006→09 (up to +0.204 in 2007→08) and in every period from
+2015→16 to 2021→22. The first four periods, 1999→2003, read negative, three of
+them significantly (−0.078 to −0.103) — the wrong sign, in the stretch where
+2025 task labels are most anachronistic and the OEWS reference period was annual
+rather than May. Unweighted, the line was positive in all 26 periods and peaked
+in 2008→09. Individual occupation employment growth is still driven by many
 idiosyncratic factors (firm-specific hiring, licensing changes, local demand
 shocks) that cancel at the sector level but add noise at the occupation level,
 so the occupation-level r values run smaller in magnitude than the sector-level
-ones. But on harmonized units that noise no longer erases the pre-AI pattern:
-the same pre-2010 tendency for Unbounded/Adversarial-heavy occupations to grow
-faster that the sector-level chart shows also shows up here.
+ones. Harmonized units also carry their sector's composition, so much of this
+line is the between-sector signal at finer grain (see
+`dynamic_model_growth_validation.md` for the sector-adjusted test).
 
-**The rebound-adjusted model shows a consistent negative r in the AI era** (2022→25),
-broadly consistent with the sector-level finding. The occupation-level r values are
-smaller in magnitude than sector-level because noise dominates within-sector
-variation, but the negative direction is persistent.
+**The rebound-adjusted model is negative and significant from 2016→17 on** —
+every non-COVID period from 2016→17 to 2024→25, seven in all, including all
+three AI-era periods (−0.202 to −0.227, p < 0.001). Before 2010 it reads
+*positive*, the wrong sign, significantly so in four periods (1999→2001, 2002→03
+and 2009→10). Unweighted, it was near zero in most periods.
 
-**COVID disruption (2019→20, 2020→21):** Same pattern as sector level — lockdown
-concentration in low-exposure physical occupations temporarily pushes gross models
-toward negative r regardless of mechanism.
+**COVID disruption (2019→20, 2020→21):** Lockdown concentration in low-exposure
+physical occupations moved those occupations' growth regardless of mechanism;
+observed coverage reads +0.139 in 2019→20 (p < 0.001), the wrong sign. Both
+periods are excluded from every statistic.
 
 ## Harmonized units
 
@@ -85,11 +91,12 @@ occupation definitions carry the whole 1999→2025 span.
 
 **What n is.** The unit file holds 762 unit ids, 751 of which have a 2022
 member, and 706 of those have at least one 2022 member with a model score,
-which is why n on the chart sits at 694–698 (the remainder is per-period NaN
-growth). Before harmonization the pre-2019 n sat around 650–690 and dipped
+which is why n on the chart sits at 685–696 from 2004→05 on, and at 655–657
+before it (the remainder is per-period NaN growth, which is commoner in the
+early files). Before harmonization the pre-2019 n sat around 650–690 and dipped
 unevenly by sector; it is now essentially flat, so movement in the lines is
 signal rather than a changing sample. The trade-off is power: AI-era periods
-previously used all 830 detailed 2022 codes and now use about 698 units, so
+previously used all 830 detailed 2022 codes and now use about 696 units, so
 this chart has somewhat less power in 2022→2025 than before, in exchange for a
 consistent series back to 1999.
 

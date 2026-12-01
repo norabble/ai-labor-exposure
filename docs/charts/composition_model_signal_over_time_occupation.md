@@ -1,9 +1,5 @@
 # Composition Model Signal Over Time — Occupation Level (1999→2025)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 `data/output/visualizations/composition_model_signal_over_time_occupation.png`,
 produced by `composition_era_validation.py`.
 
@@ -22,37 +18,47 @@ Unit scores are the employment-weighted mean over a unit's 2022 OEWS members
 
 ## What it shows
 
+Each period's r is weighted by each unit's start-of-period employment; measured
+2026-12-01 from `composition_cycle_decomposition_occupation.csv` (n = 24 periods)
+and the composition stage's console output.
+
 **The general, non-cyclical baseline survives at occupation level.** The
-composition-only intercept is +0.131 (p < 0.0001) with a cyclical term of +0.066
+composition-only intercept is +0.115 (p < 0.0001) with a cyclical term of +0.081
 (p < 0.0001), from a predictor carrying no technology data at all. The sector-level
 result is not an artifact of aggregating to 22 groups.
 
-**The AI-specific increment does not.** This is the important disagreement between
-the two levels, and it runs in the direction the project already documents:
+**So does the AI-specific increment.** Weighted, the two levels agree in sign on
+every score's AI-era term:
 
 | Score | sector `ai_era` | occupation `ai_era` |
 |---|---:|---:|
-| `composition_net_change` | +0.112 (p = 0.349) | −0.038 (p = 0.330) |
-| `net_employment_change` | **+0.272 (p = 0.0052)** | +0.011 (p = 0.651) |
-| `occupation_exposure` | −0.271 (p = 0.0057) | −0.069 (p = 0.0385) |
-| `observed_exposure` | −0.304 (p = 0.0027) | −0.088 (p = 0.0044) |
+| `composition_net_change` | +0.204 (p = 0.089) | +0.092 (p = 0.065) |
+| `net_employment_change` | **+0.522 (p = 0.0003)** | **+0.234 (p = 0.0004)** |
+| `occupation_exposure` | −0.409 (p = 0.0053) | −0.223 (p = 0.0002) |
+| `observed_exposure` | −0.334 (p = 0.0072) | −0.188 (p = 0.0003) |
 
 The dynamic redistribution model's AI-era premium — the strongest AI-specific
-result in the project at sector level — **is absent at occupation level**
-(+0.011, p = 0.651). The two gross exposure measures keep theirs, at the correct
-negative sign and reduced magnitude.
+result in the project at sector level — **is also present at occupation level**
+(+0.234, p = 0.0004), as are the two gross exposure measures', at the correct
+negative sign. Composition-only's is positive and not significant at either
+level.
 
-That pattern corroborates a limitation `docs/framework.md` already records under
-[Scope and limitations](../framework.md#scope-and-limitations): absorption is
-routed proportionally to headcount rather than skill adjacency, so the dynamic
+Unweighted, the dynamic model's occupation-level premium was absent (+0.011,
+p = 0.651), and an earlier version of this page read that as the direct
+measurement of the limitation `docs/framework.md` records under
+[Scope and limitations](../framework.md#scope-and-limitations): that the dynamic
 model "is better understood as identifying *which sectors absorb displaced labor*
-than as predicting *occupation-specific flows*." This chart is the direct
-measurement of that sentence. It is evidence about where the model's mechanism
-operates, not evidence against the mechanism.
+than as predicting *occupation-specific flows*." Weighted, this chart no longer
+measures that. Harmonized units carry their sector's composition with them, so
+an occupation-level correlation includes the between-sector signal; the
+limitation is tested by removing it, and the sector-adjusted validation still
+finds no within-sector signal (composite +0.062, p = 0.087; see
+`dynamic_model_growth_validation.md`).
 
-**Magnitudes are uniformly smaller than at sector level.** Expected: sector means
-average away idiosyncratic occupation-level noise, which raises r without adding
-information. Compare within a level, never across.
+**Magnitudes are uniformly smaller than at sector level.** Each occupation-level
+`ai_era` term above is 45% to 56% of its sector-level counterpart. Expected:
+sector means average away idiosyncratic occupation-level noise, which raises r
+without adding information. Compare within a level, never across.
 
 ## Reading cautions
 

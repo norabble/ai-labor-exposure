@@ -1,9 +1,5 @@
 # Predicted vs. Measured Displacement (DWS Table 5)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 `data/output/visualizations/dws_observed_vs_predicted_displacement.png`, produced
 by `composition_displacement_validation.py`.
 
@@ -38,7 +34,10 @@ it multiplies every occupation equally, so it cannot move a share.
 | Demand composition | +0.220 (p = 0.541) | +0.600 (p = 0.067) | +0.019 to +0.389 |
 | Dynamic, AI penetration | +0.261 (p = 0.466) | +0.491 (p = 0.150) | +0.186 to +0.677 |
 
-Both models point the right way; neither is significant at n = 10. Spearman
+Both models point the right way; neither is significant at n = 10. These are
+share correlations, which stay unweighted by design — a share already scales
+with group size (`framework.md` § How correlations are weighted) — and were
+re-checked unchanged on 2026-12-01. Spearman
 exceeding Pearson for the composition model suggests it gets the *ordering* of
 groups roughly right while the magnitudes are off.
 

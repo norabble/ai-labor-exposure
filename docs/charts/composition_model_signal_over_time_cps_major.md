@@ -1,9 +1,5 @@
 # Composition Model Signal Over Time — CPS 22-Major Rollup (1983→2026)
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 `data/output/visualizations/composition_model_signal_over_time_cps_major.png`,
 produced by `composition_era_validation.py` (via `cps_detailed_validation.py`).
 
@@ -40,30 +36,33 @@ as a separate exclusion at this grain (see `CLAUDE.md`'s row for this file).
 
 ## What this chart shows
 
+Each period's r is weighted by the rollup's start-of-period group
+employment; measured 2026-12-01 from the composition stage.
+
 **The cycle decomposition intercept is larger than at detailed grain, from
 the same underlying data.** `composition_net_change` has an intercept of
-**+0.277** (p = 8.2e-8, n=41 periods), a cyclical term (`unemployment_change`)
-of −0.002 (p = 0.96, not significant), and an AI-era term of −0.134
-(p = 0.32, not significant). The intercept is roughly 3.5x the detailed
-chart's +0.078, built from identical microdata and identical demand-type
-labels — the expected direction, not a contradiction: rolling up to 22
+**+0.361** (p < 0.0001, n=41 periods), a cyclical term (`unemployment_change`)
+of +0.021 (p = 0.69, not significant), and an AI-era term of −0.136
+(p = 0.38, not significant). Unweighted these were +0.277, −0.002 and −0.134.
+The intercept is roughly 2.7x the detailed chart's +0.133 (unweighted 3.5x),
+built from identical microdata and identical demand-type labels — the expected direction, not a contradiction: rolling up to 22
 groups averages away occupation-level idiosyncratic sampling noise, which
 raises r without adding information. Read the two intercepts as the same
 signal measured at two resolutions, one noisier than the other, not as two
 different results.
 
-**The era comparison is null.** Pre-AI mean r = +0.271 (n=37 periods, 11
-individually significant), AI-era mean r = +0.142 (n=4 periods, 0
-significant), difference −0.129, Welch p = 0.35 — not distinguishable from
-zero. Both era differences are null (Welch p = 0.81 detailed, 0.35 rollup),
-and they are opposite in sign (+0.009 detailed, −0.129 rollup), so neither
-grain shows an era effect. As at every other grain in this phase, the AI era
+**The era comparison is null.** Pre-AI mean r = +0.342 (n=37 periods, 14
+individually significant), AI-era mean r = +0.224 (n=4 periods, 1
+significant), difference −0.118, Welch p = 0.47 — not distinguishable from
+zero. Both era differences are null (Welch p = 0.30 detailed, 0.47 rollup),
+and both are negative (−0.052 detailed, −0.118 rollup; unweighted they were
+opposite in sign), so neither grain shows an era effect. As at every other grain in this phase, the AI era
 contributes only 4 periods, so no AI-specific claim is made from this result
 regardless of sign.
 
 **Neither grain returned the null the spec's "detailed null, rollup
 positive" contingency describes.** Both the detailed chart and this one show
-a significant, positive, non-cyclical intercept — the rollup does not stand
+a significant, positive intercept — the rollup does not stand
 apart from the detailed result as evidence that the signal is purely
 between-sector composition; instead the two agree in direction, at different
 resolutions of the same underlying mechanism.
@@ -72,11 +71,13 @@ resolutions of the same underlying mechanism.
 
 `cps_major_oews_agreement.csv` pairs this rollup's group-level growth against
 the group's summed OEWS employment-level growth for every period both cover
-(1999–2025): **572 paired observations, Pearson r = +0.373**. This is weaker
-than the ten-group CPS instrument's agreement with OEWS (r = +0.547,
-`cps_oews_agreement.csv`) — expected, since finer partitions are individually
-noisier — and is reported here as a bound on cross-instrument agreement, not
-reconciled or spliced into either series. As with every other CPS-vs-OEWS
+(1999–2025): **572 paired observations, Pearson r = +0.486 weighted by OEWS
+start-of-period employment** (+0.373 unweighted). Like for like, the unweighted
++0.373 is weaker than the ten-group CPS instrument's unweighted agreement with
+OEWS (r = +0.547, `cps_oews_agreement.csv`) — expected, since finer partitions
+are individually noisier; that weighting raises it says the two instruments
+agree better on the larger groups. It is reported here as a bound
+on cross-instrument agreement, not reconciled or spliced into either series. As with every other CPS-vs-OEWS
 comparison in this project, the two are drawn as, and remain, separate series.
 
 ## Related

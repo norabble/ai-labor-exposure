@@ -1,9 +1,5 @@
 # Model vs. CPS Employment Growth — Major Group Level
 
-> **The figures in this text predate employment weighting.** The chart above and the output files are
-> employment-weighted as of 2026-11-17; the correlations, p-values and readings written here are the earlier
-> unweighted results and have not yet been re-measured. See [framework.md](../framework.md) § How correlations are weighted.
-
 Two charts, same layout, different model scores:
 
 - **`cps_rebound_model_vs_actual.png`** — x-axis: employment-weighted mean `occupation_exposure` (rebound-adjusted, gross ≥ 0; correct sign is **negative**)
@@ -35,18 +31,18 @@ Data: CPS A-19 monthly panel through September 2026; model scores from the curre
 
 | Model | Window | r | p | n | Correct sign? |
 |-------|--------|--:|--:|--:|:-------------:|
-| Rebound-adjusted | Since OEWS (May 2025 → Sep 2026) | +0.124 | 0.583 | 22 | No |
-| Rebound-adjusted | Year-over-year (Sep 2025 → Sep 2026) | +0.038 | 0.867 | 22 | No |
-| Dynamic net change | Since OEWS (May 2025 → Sep 2026) | +0.193 | 0.388 | 22 | Yes (positive, expected positive) |
-| Dynamic net change | Year-over-year (Sep 2025 → Sep 2026) | +0.190 | 0.396 | 22 | Yes (positive, expected positive) |
+| Rebound-adjusted | Since OEWS (May 2025 → Sep 2026) | +0.141 | 0.530 | 22 | No |
+| Rebound-adjusted | Year-over-year (Sep 2025 → Sep 2026) | −0.068 | 0.764 | 22 | Yes (negative, expected negative) |
+| Dynamic net change | Since OEWS (May 2025 → Sep 2026) | +0.253 | 0.256 | 22 | Yes (positive, expected positive) |
+| Dynamic net change | Year-over-year (Sep 2025 → Sep 2026) | +0.362 | 0.098 | 22 | Yes (positive, expected positive) |
 
-Measured 2026-10-02 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; `p` is two-sided Pearson). The two windows share one end month (Sep 2026) and a year of employment change, so the two rows per model are not independent measurements.
+Measured 2026-12-01 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; each group weighted by its CPS employment at the window's start month; `p` is the two-sided test on the weighted r). Unweighted, the four rows read +0.124, +0.038, +0.193 and +0.190. The two windows share one end month (Sep 2026) and a year of employment change, so the two rows per model are not independent measurements.
 
-**No result is conventionally significant** (0 of 4; smallest p = 0.388, against a threshold of |r| ≈ 0.42 at n = 22). The dynamic model's r is +0.193 since OEWS and +0.190 year-over-year, both the correct sign and both far from significance. These data do not distinguish a weak positive relationship from none.
+**No result is conventionally significant** (0 of 4; smallest p = 0.098, against a threshold of |r| ≈ 0.42 at n = 22). The dynamic model's r is +0.253 since OEWS and +0.362 year-over-year, both the correct sign and neither significant. These data do not distinguish a weak positive relationship from none.
 
-This is a material change from the previous model version. Before Adversarial share was counted as absorption capacity (it was scored as pure displacement, contradicting the framework's definition of Adversarial as a carve-out from Unbounded — see `framework.md` § Redistribution rule), this row read r = +0.482 (p = 0.023) and was cited as a cross-survey replication of the OEWS sector result. The change improved the OEWS fit at the time (composite r +0.528 → +0.542; measured on major-group totals the composite now reads +0.509) and removed the CPS one. The sectors that move most under the change — Legal, Sales and Related, Protective Service, Management — are the Adversarial-heavy ones, and their 2025→2026 CPS growth does not line up with their improved scores the way their 2022→2025 OEWS growth does. Which survey is closer to the truth for those sectors is not determinable from the data on hand; the CPS reading is one endpoint of a household survey at n = 22, and the earlier significant value moved by 0.1 on a two-month shift in endpoints, so neither the old result nor its loss should carry much weight. Treat the cross-survey replication as an open question rather than a settled one.
+This is a material change from the previous model version. Before Adversarial share was counted as absorption capacity (it was scored as pure displacement, contradicting the framework's definition of Adversarial as a carve-out from Unbounded — see `framework.md` § Redistribution rule), this row read r = +0.482 (p = 0.023) and was cited as a cross-survey replication of the OEWS sector result. The change improved the OEWS fit at the time (composite r +0.528 → +0.542, unweighted; measured on major-group totals and weighted by employment the composite now reads +0.715) and removed the CPS one. The sectors that move most under the change — Legal, Sales and Related, Protective Service, Management — are the Adversarial-heavy ones, and their 2025→2026 CPS growth does not line up with their improved scores the way their 2022→2025 OEWS growth does. Which survey is closer to the truth for those sectors is not determinable from the data on hand; the CPS reading is one endpoint of a household survey at n = 22, and the earlier significant value moved by 0.1 on a two-month shift in endpoints, so neither the old result nor its loss should carry much weight. Treat the cross-survey replication as an open question rather than a settled one.
 
-**The rebound-adjusted model has no support here, and its sign is wrong on both windows.** Its correct sign is negative; both windows return small positive correlations. Neither is anywhere near significant (p = 0.58 and p = 0.87), so this is best read as no signal rather than as evidence against.
+**The rebound-adjusted model has no support here.** Its correct sign is negative; the since-OEWS window returns a small positive correlation (+0.141) and the year-over-year window a small negative one (−0.068). Neither is anywhere near significant (p = 0.53 and p = 0.76), so this is best read as no signal rather than as evidence for or against.
 
 ## Why the results are weak
 
@@ -56,12 +52,12 @@ This is a material change from the previous model version. Before Adversarial sh
 
 **CPS monthly data has high sampling variance.** Smaller groups (Farming, Legal, Life Science) carry margins of error that can exceed the measured change itself.
 
-**Neither window is seasonally adjusted, and both cross the January 2026 population-control update.** Only the since-OEWS window also spans different calendar months (May→Sep). Farming, Fishing, and Forestry reads +16.6% over that window against +10.7% year-over-year (both measured 2026-10-02 from `cps_a19_panel.csv`), a 5.9 pp gap that part-seasonal agricultural hiring may explain; this is not tested here. This is one reason to weight the year-over-year row over the since-OEWS one. The similar dynamic-model r values (+0.193 and +0.190) are partly mechanical, since the year-over-year window is nested inside the since-OEWS window; they are not two independent confirmations.
+**Neither window is seasonally adjusted, and both cross the January 2026 population-control update.** Only the since-OEWS window also spans different calendar months (May→Sep). Farming, Fishing, and Forestry reads +16.6% over that window against +10.7% year-over-year (both measured 2026-10-02 from `cps_a19_panel.csv`), a 5.9 pp gap that part-seasonal agricultural hiring may explain; this is not tested here. This is one reason to weight the year-over-year row over the since-OEWS one. The two dynamic-model r values (+0.253 and +0.362) are partly mechanical, since the year-over-year window is nested inside the since-OEWS window; they are not two independent confirmations.
 
 **The window is short.** Major-group employment is driven by sector-specific confounders (interest rates, post-pandemic normalization, policy changes) that dominate a roughly one-year AI signal.
 
 ## Comparison with occupation-level and OEWS sector-level results
 
-The occupation-level rebound-adjusted validation (n ≈ 397, 2024→2025 OEWS) finds r = −0.219 (p < 0.001) — significant because of the larger sample. The dynamic model's sector-level OEWS validation finds r = +0.509 (p = 0.015) at n = 22 sectors — stronger because it uses four years of OEWS data per sector, not a single short CPS window.
+The occupation-level rebound-adjusted validation (n = 397 penetrated occupations, 2024→2025 OEWS, employment-weighted) finds r = −0.296 (p < 0.001) — significant because of the larger sample. The dynamic model's sector-level OEWS validation finds r = +0.715 (p = 0.0002) at n = 22 sectors — stronger because it uses four years of OEWS data per sector, not a single short CPS window.
 
 These charts are best read as a descriptive extension of the time series — showing the broad direction by group since OEWS ends — rather than as a validation. The OEWS-based charts ([dynamic_sector_level_employment_validation.md](dynamic_sector_level_employment_validation.md), [sector_level_employment_validation.md](sector_level_employment_validation.md)) remain the more reliable test.

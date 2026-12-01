@@ -84,7 +84,7 @@ Measured 2026-12-01.
 Each period's r is weighted by the occupations' start-of-period CPS
 employment.
 
-**The cycle decomposition intercept is positive and significant**:
+**The cycle decomposition intercept is positive and nominally significant** (its p treats autocorrelated periods as independent):
 `composition_net_change` has an intercept of **+0.133** (p < 0.0001, n=37
 periods), with a cyclical term (`unemployment_change`) of +0.035
 (p = 0.029, significant) and an AI-era term of −0.065 (p = 0.16, not

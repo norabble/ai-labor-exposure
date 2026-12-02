@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from cps_detailed_measurement import (
+    HEADLINE_EXCLUDED_SEAM_PERIODS,
     build_detailed_trends,
     eligible_for_period,
     fixed_set_units,
@@ -164,3 +165,12 @@ class TestSeams:
         seam_df = measure_vintage_seams(trends_df).set_index("period")
         assert bool(seam_df.loc["2002_2003", "is_seam_period"])
         assert not bool(seam_df.loc["2001_2002", "is_seam_period"])
+
+    def test_2024_2025_break_is_flagged_and_headline_excluded(self):
+        assert "2024_2025" in HEADLINE_EXCLUDED_SEAM_PERIODS
+        trends_df = build_detailed_trends(
+            panel_rows([(2022, 4, 100.0, 1.0), (2023, 4, 105.0, 1.0), (2024, 4, 110.0, 1.0), (2025, 4, 130.0, 1.0)])
+        )
+        seam_df = measure_vintage_seams(trends_df).set_index("period")
+        assert bool(seam_df.loc["2024_2025", "is_seam_period"])
+        assert not bool(seam_df.loc["2023_2024", "is_seam_period"])

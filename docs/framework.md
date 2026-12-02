@@ -1107,11 +1107,11 @@ unfavorable.
 
 **Detailed occupations (`occ1990dd`, 333 codes, 1983–2026).** The cycle
 decomposition (`composition_cycle_decomposition_cps_detailed.csv`, `run ==
-"headline"`, n=37 periods; measured 2026-12-01, each period's r weighted by
+"headline"`, n=36 periods after excluding the five non-COVID seam periods including `2024_2025`; measured 2026-12-02, each period's r weighted by
 the occupations' start-of-period CPS employment) gives `composition_net_change`
 an intercept of +0.133 (p < 0.0001), `unemployment_change` +0.035
-(p = 0.029, significant), and `ai_era` −0.065 (p = 0.157, not significant),
-R² = 0.162. Unweighted these were +0.078, +0.022 (p = 0.148) and +0.001
+(p = 0.029, significant), and `ai_era` −0.043 (p = 0.407, not significant),
+R² = 0.146. Unweighted these were +0.078, +0.022 (p = 0.148) and +0.001
 (p = 0.984). Per the spec's pre-written reading, **a positive, significant
 intercept (nominal p, over autocorrelated periods) across 1983–2026 means the general demand-type mechanism holds at
 occupation grain, across the three downturns this span covers, not only at
@@ -1122,17 +1122,12 @@ as at sector level (+0.136 there); the AI-era term does not.
 
 The era comparison (`composition_model_era_comparison_cps_detailed.csv`,
 `run == "headline"`, `composition_net_change`): pre-AI mean r = +0.125
-(n=33 periods, 19 individually significant), AI-era mean r = +0.073 (n=4
-periods, 2 significant), difference −0.052, Welch p = 0.304 — not
+(n=33 periods, 19 individually significant), AI-era mean r = +0.094 (n=3
+periods, 2 significant), difference −0.031, Welch p = 0.604 — not
 distinguishable from zero. The pre-AI mean falls in the upper part of the
 spec's expected +0.05 to +0.15 range (unweighted it was +0.073, at the
-bottom). The `noise_corrected` view agrees in sign: pre-AI corrected mean
-+0.337 over 29 periods against an AI-era +0.263 over 3, difference −0.074,
-Welch p = 0.616. Raw and corrected differences are both negative and both
-non-significant, so the spec's sign rule raises no flag. Unweighted, only 1
-AI-era period had a defined corrected r, which left the rule unusable; the
-higher reliability below is what restores it. The AI-era result is still
-read as the spec requires: **4 periods, no AI-specific claim at this level,
+bottom). The `noise_corrected` view turns slightly positive (+0.337 pre-AI over 29 periods against +0.377 over 2 AI-era periods, difference +0.040, Welch p = 0.609), and both differences are indistinguishable from zero. The AI-era result is still
+read as the spec requires: **3 clean periods (4 total including the `2024_2025` break), no AI-specific claim at this level,
 whatever the sign.**
 
 Neither grain returned the null the "detailed null, rollup positive" reading
@@ -1175,10 +1170,10 @@ therefore available for 155 of 172 rows. Unweighted, median reliability was
 **0.005** and the bracket covered only 83 of 172 rows: the sampling noise sits
 mostly in the small occupations, which an unweighted reliability counts as
 heavily as large ones. About four-fifths of the employment-weighted
-year-over-year growth variance is still sampling noise, so the bracket stays
-wide; the decision to accept that noise rather than move to multi-year windows
-(see the "Year-over-year noise at this grain is accepted by decision"
-paragraph above) is unchanged.
+year-over-year growth variance is still sampling noise, so the 1-year bracket stays
+wide. **Rolling 3- and 4-year cumulative windows (`cps_detailed_multi_year_correlations.csv`, measured 2026-12-02)** directly resolve that noise across *all* decades without changing the 1-year headline:
+- **3-year windows:** clean pre-AI median reliability rises to **0.684** (`all_employed`, n = 23 windows; `composition_net_change` median r = +0.233, `net_employment_change` +0.171) and **0.676** (`wage_salary`, n = 23; median r = +0.267 and +0.184). Over `2022→2025`, `wage_salary` reliability is **0.712**, with `composition_net_change` r = +0.177 (p = 0.006, n = 239) and `net_employment_change` r = +0.164 (p = 0.011).
+- **4-year windows:** clean pre-AI median reliability reaches **0.785** (`all_employed`, n = 19; median r = +0.288 and +0.175) and **0.773** (`wage_salary`, n = 19; median r = +0.306 and +0.201). Over `2022→2026`, `wage_salary` reliability is **0.740**, with `composition_net_change` r = +0.148 (p = 0.026, n = 225) and `net_employment_change` r = +0.133 (p = 0.046).
 
 The eligibility-cutoff sweep (`cps_detailed_eligibility_sweep.csv`,
 `composition_net_change`, pre-AI mean r) ranges from **+0.122** (no cutoff)
@@ -1188,14 +1183,10 @@ to +0.15 band, and none reversing sign. Unweighted the range was +0.053 to
 +0.112; weighting narrows it, because the cutoff mostly admits or removes
 small occupations that the weights already discount.
 
-**Seams.** Only one of the four excluded seam periods actually stands out
-(`cps_detailed_seam_breaks.csv`): the 2002→2003 classification-change seam
-carries a median |growth| of 0.169 against an ordinary-period median of
-0.067 — a real, disclosed break. The other three measure indistinguishably
-from an ordinary period — 1991→92 at 0.065, 1993→94 at 0.065, and 2010→11 at
-0.070 — but all four stay excluded per the pre-pinned choice rather than
-being reinstated on the strength of this measurement, the same treatment
-Phase 1 gives COVID periods.
+**Seams.** Of the five non-COVID excluded seam periods
+(`cps_detailed_seam_breaks.csv`), two show score-blind anomalies: the `2002→2003` classification-change seam
+carries a median |growth| of 0.169 (`observed_growth_variance = 17.25`) against an ordinary-period median of
+0.067 (`0.0155` variance), and `2024→2025` carries a median |growth| of 0.080 with `observed_growth_variance = 0.0621` (4.0× the 43-period median and >2× COVID, reflecting Jan 2025 NAICS-2022 industry coding, Vintage 2024 population controls, and the 2025 sample redesign). The remaining three (`1991→92` at 0.065, `1993→94` at 0.065, and `2010→11` at 0.070) stay excluded per the pre-pinned choice.
 
 **Displaced Worker Supplement at the Dorn partition (~25 groups, 21 surveys,
 1984–2024).** Per the user's decision, interpretation leads with the
@@ -1287,11 +1278,11 @@ stronger significance claim than any single survey already carries.
 ## Composition Forecast (conditional projection to 2030)
 
 **Read this first.**
-- **The two instruments point in opposite directions, and only one is significant.** OEWS and CPS estimate the AI-era change in the score's slope with opposite signs, so their 2030 projections move the same sectors in opposite directions. The OEWS term is nominally significant (p = 0.0001) and the CPS term is not (p = 0.10); both are identified by three AI-era periods, so the nominal p overstates the evidence for either, and leave-one-period-out reverses the sign of 21 of the 22 CPS sector projections.
-- **The AI term is an extrapolation on both.** It is applied at about four times the highest adoption it was estimated on.
-- **The projected OEWS 2030 slope is outside history.** It is above every annual slope used in estimation. The CPS slope is below every year but one, the 2002→2003 classification seam.
+- **Both instruments now agree in sign once CPS's `2002→03` and `2024→25` breaks are excluded, though only OEWS's `β_AI` is significant.** OEWS estimates `β_AI = +1.058` (`p = 0.0001`, HAC `p < 0.0001`); CPS estimates `+0.365` (`p = 0.58`, HAC `p = 0.27`), an honest null identified on just two clean AI-era periods (`2022→23`, `2023→24`).
+- **OEWS's `β_AI` leans heavily on an unmodeled pre-AI secular trend and one 68%-leverage sector.** Adding a linear time trend (`+0.0057/yr`, HAC `p = 0.0001`) cuts pre-AI rolling-origin OOS RMSE by 34% (`0.0440 → 0.0289`) and reduces OEWS `β_AI` to `+0.282` (`p = 0.15`, HAC `p = 0.10`). Dropping Office and Administrative Support (`without_soc_43`) halves OEWS `β_AI` to `+0.560` (`p = 0.20`, HAC `p = 0.046`).
+- **The AI term is an extrapolation on both.** It is applied at about four times the highest adoption it was estimated on, and the projected OEWS 2030 slope (`0.51` to `0.65`) lies above every historical year (`0.186` max).
 
-`forecast_composition.py` projects how the sector composition of employment would shift to 2030 under three assumptions. The score's historical structural and cyclical sorting continues. The AI-era change in that sorting, estimated from three periods per instrument, keeps scaling linearly with BTOS adoption. And the stated unemployment and adoption scenarios hold.
+`forecast_composition.py` projects how the sector composition of employment would shift to 2030 under three assumptions. The score's historical structural and cyclical sorting continues. The AI-era change in that sorting, estimated from three OEWS periods and two clean CPS periods, keeps scaling linearly with BTOS adoption. And the stated unemployment and adoption scenarios hold.
 
 It is a **conditional projection, not a displacement prediction**:
 - The dynamic model is used unchanged.
@@ -1302,16 +1293,17 @@ Design: `docs/superpowers/specs/2026-10-02-decomposed-slope-forecast-design.md`.
 
 ### Why a slope, not a correlation
 
-The sector-level evidence above is a correlation. A correlation says the score and employment growth line up, but not *how much* growth a unit of score buys, which is what a projection needs. The projection therefore rewrites the cycle decomposition of [Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it) in slope units. In slope units, the CPS AI term turns out negative but not significant (below), unlike that result's AI increment.
+The sector-level evidence above is a correlation. A correlation says the score and employment growth line up, but not *how much* growth a unit of score buys, which is what a projection needs. The projection therefore rewrites the cycle decomposition of [Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it) in slope units.
 
 ### Method
 
 1. **Stage 1, per year.** Across the 22 SOC major sectors, regress `relative_growth_s,t = growth_s,t − total_growth_t` on the sector score (the employment-weighted mean of `net_employment_change`), weighting each sector by its start-year employment. The slope `β_t` is that year's share growth per unit of score.
-2. **Stage 2, across years.** Weighted least squares (weights `1/se²`) of `β_t = β_structural + β_cycle·ΔU_t + β_AI·A_t`.
+2. **Stage 2, across years.** Weighted least squares (weights `1/se²`) of `β_t = β_structural + β_cycle·ΔU_t + β_AI·A_t`, reporting both standard WLS inference and Bartlett-kernel Newey-West HAC inference (`max_lags = 2`, matching OEWS's 6-panel / 3-year overlap).
    - `ΔU_t` is the change in the annual unemployment rate (`LNS14000000`).
-   - `A_t` is AI adoption from the Census Business Trends and Outlook Survey (the logistic fit's annual mean), and is zero for periods ending in 2022 or earlier. `β_AI` is therefore identified only by the three AI-era periods on each instrument, and the AI effect is assumed to scale linearly with adoption.
-   - COVID periods are excluded, as in `decompose_fit_strength`. So are the two OEWS SOC-revision level breaks, a departure that a sensitivity row reverses.
-   - The CPS rollup history crosses the measured 2002→2003 classification seam and the 1991→92, 1993→94 and 2010→11 seams (§ Seams). These periods are **kept** in CPS Stage 2 with no sensitivity row. On OEWS, the 2002→2003 interval is not a clean twelve months.
+   - `A_t` is AI adoption from the Census Business Trends and Outlook Survey (the logistic fit's annual mean), and is zero for periods ending in 2022 or earlier.
+   - COVID periods are excluded, as in `decompose_fit_strength`. So are the two OEWS SOC-revision level breaks (`2009→10`, `2018→19`), CPS's `2002→03` occupation classification break and `2024→25` break (Jan 2025 NAICS-2022 industry classification, Vintage 2024 population controls, and 2025 sample redesign), and CPS's partial terminal year (`2025→26`), all reinstated in the `with_excluded_periods` sensitivity row. Earlier minor CPS seams (`1991→92`, `1993→94`, `2010→11`) remain included.
+   - Sensitivity specifications also fit `(1, ΔU_t, end_year − 2000, A_t)` (`with_time_trend`), drop the 68%-leverage sector `43` (`without_soc_43`), and evaluate CPS on its OEWS-comparable `wage_salary` rollup (`cps_major_rollup_trends_wage_salary.csv`).
+   - `forecast_stage2_oos_backtest.csv` runs an expanding-window pre-AI (`end_year <= 2022`) 1-step-ahead OOS backtest comparing `flat`, `trend`, and `naive_lag1`.
 3. **Stage 3, scenarios.** `β_y` for each future year under two unemployment paths, each combined with every accepted adoption fit:
    - steady (ΔU = 0);
    - mild recession (+1.5 pp in 2027, then −0.75 pp in each of 2028 and 2029).
@@ -1321,38 +1313,47 @@ Each instrument is estimated on its own history and drives its own projection; t
 - **OEWS:** sector totals 1999–2025, projected from May 2025.
 - **CPS:** estimated on the 22-sector rollup 1983–2025, projected from the CPS A-19 monthly panel (September 2026). A-19 is a different CPS product from the rollup. Their 2025 sector shares (the mean of the panel's eleven 2025 months, October absent, against the rollup's 2025 annual average) differ by 0.10 pp on average and by at most 0.37 pp (Computer and Mathematical), n = 22 sectors. Measured 2026-10-02 from `cps_a19_panel.csv` and `cps_major_rollup_trends.csv`. The CPS rollup's partial-year exclusion (the 2025→26 period, "2026 averages 8 months") comes from the IPUMS detailed panel, which holds eight 2026 months, not from A-19, which holds nine.
 
-### Stage 2 result: opposite AI terms, significant on OEWS only
+### Stage 2 result: same-sign AI terms once CPS breaks are excluded, with secular trend explaining most of OEWS's gap
 
-Measured 2026-12-01 from `forecast_slope_decomposition.csv`, main specification, logistic adoption backfill, Stage 1 slopes weighted by start-year sector employment:
+Measured 2026-12-02 from `forecast_slope_decomposition.csv`, main specification, logistic adoption backfill, Stage 1 slopes weighted by start-year sector employment:
 
-| Instrument | β_structural | β_cycle | β_AI | n periods | R² |
+| Instrument | β_structural | β_cycle | β_AI (std SE / p; HAC SE / p) | n periods | R² |
 |---|---|---|---|---:|---:|
-| OEWS 1999–2025 | +0.0569 (se 0.0080, p < 0.0001) | +0.0045 (se 0.0096, p = 0.64) | **+1.0577** (se 0.2105, p = 0.0001) | 22 | 0.604 |
-| CPS rollup 1983–2025 | +0.0802 (se 0.0112, p < 0.0001) | −0.0085 (se 0.0157, p = 0.59) | −0.7158 (se 0.4280, p = 0.10) | 40 | 0.089 |
+| OEWS 1999–2025 | +0.0569 (p < 0.0001) | +0.0045 (p = 0.64) | **+1.0577** (0.2105 / 0.0001; HAC 0.1825 / < 0.0001) | 22 | 0.604 |
+| CPS rollup 1983–2025 | +0.0793 (p < 0.0001) | −0.0092 (p = 0.52) | +0.3647 (0.6450 / 0.58; HAC 0.3240 / 0.27) | 38 | 0.018 |
 
 The figures published before weighting (measured 2026-10-02, unweighted Stage 1 slopes) were: OEWS β_cycle +0.0523 (p < 0.0001) and β_AI +0.6666 (p = 0.0016); CPS β_AI −1.0684 (p = 0.039).
 
 Sensitivity of β_AI (same file):
 
-| Instrument | Specification | β_AI | p |
-|---|---|---:|---:|
-| OEWS | excluded periods included (n = 24) | +1.0491 | 0.0001 |
-| OEWS | linear adoption backfill | +0.9505 | 0.0001 |
-| OEWS | Gompertz adoption backfill | +1.0252 | 0.0001 |
-| CPS | partial-year 2025→26 included (n = 41) | −0.3636 | 0.12 |
-| CPS | linear adoption backfill | −0.7116 | 0.079 |
-| CPS | Gompertz adoption backfill | −0.7249 | 0.092 |
+| Instrument | Specification | β_AI | p | p (HAC) | R² |
+|---|---|---:|---:|---:|---:|
+| OEWS | excluded periods included (n = 24) | +1.0491 | 0.0001 | < 0.0001 | 0.564 |
+| OEWS | `with_time_trend` (`trend = +0.0057/yr`, HAC p = 0.0001) | +0.2824 | 0.15 | 0.10 | 0.860 |
+| OEWS | `without_soc_43` (drops Office/Admin) | +0.5601 | 0.20 | 0.046 | 0.738 |
+| OEWS | linear adoption backfill | +0.9505 | 0.0001 | < 0.0001 | 0.589 |
+| OEWS | Gompertz adoption backfill | +1.0252 | 0.0001 | < 0.0001 | 0.597 |
+| CPS | excluded periods included (n = 41, incl. `2002→03`, `2024→25`, `2025→26`) | −0.3636 | 0.12 | 0.0058 | 0.085 |
+| CPS | `with_time_trend` (`trend = +0.0014/yr`, HAC p = 0.041) | −0.1048 | 0.88 | 0.74 | 0.107 |
+| CPS | `without_soc_43` (drops Office/Admin) | −0.4101 | 0.80 | 0.37 | 0.073 |
+| CPS | `wage_salary` universe (n = 38) | +0.5561 | 0.38 | 0.14 | 0.042 |
+| CPS | linear adoption backfill | +0.2578 | 0.68 | 0.40 | 0.014 |
+| CPS | Gompertz adoption backfill | +0.3375 | 0.61 | 0.31 | 0.017 |
+
+Pre-AI rolling-origin OOS backtest (`forecast_stage2_oos_backtest.csv`, 1-step-ahead):
+- **OEWS (`2011–2022`, n = 9):** `flat` RMSE `0.0440` vs. `trend` RMSE `0.0289` (−34%) vs. `naive_lag1` RMSE `0.0253`.
+- **CPS (`1994–2022`, n = 26):** `flat` RMSE `0.0690` vs. `trend` RMSE `0.0683` vs. `naive_lag1` RMSE `0.0879`.
 
 Raw slopes from `forecast_period_slopes.csv`, COVID and excluded periods left out:
 - **OEWS:** the mean slope is 0.055 over 19 pre-2023 periods and 0.175 over 3 AI-era periods (0.165, 0.186, 0.176).
-- **CPS:** the mean slope is 0.072 over 37 pre-2023 periods and 0.033 over 3 AI-era periods (0.141, 0.062, −0.104). One period, 2024→25, carries most of that difference.
+- **CPS:** the mean slope is 0.088 over 36 pre-2023 included periods and 0.102 over 2 clean AI-era periods (`2022→23` at `0.141`, `2023→24` at `0.062`; `2024→25` is `−0.104`, excluded).
 
 What follows from these numbers:
 
 - **The structural term is positive and significant on both instruments.** In ordinary years, sectors the model scores as absorbing labor gain share. This agrees with the composition model's non-cyclical baseline.
-- **The cycle term is significant on neither instrument.** On OEWS it was significant before weighting (+0.0523, p < 0.0001) and is now +0.0045 (p = 0.64). The AI-penetration score's correlation-based cycle term also loses significance when weighted (§ Result: the signal is general, cyclical, and AI adds to it); neither null shows the score is acyclical.
-- **β_AI has opposite signs, significant on OEWS only: p = 0.0001 on OEWS and p = 0.10 on CPS in the main specification.** Every CPS sensitivity row stays non-significant (p = 0.079 to 0.12). Both rest on three AI-era periods, so these p-values, computed with n = 22 and 40, overstate the evidence for this term. The sensitivity rows vary the adoption backfill or the excluded periods, not those three periods, so they do not test its identification. On both instruments, one of the three periods (2022→23) overlaps post-COVID rehiring.
-- **The spec's checkpoint condition (β_AI positive at p < 0.10 on at least one instrument) was met by OEWS.** It did not anticipate CPS pointing the opposite way; before weighting that opposite term was also significant (p = 0.039), and the decision to continue and show both is recorded in the implementation plan's Deviations log. Weighted, CPS's opposite sign stands, but it is not established.
+- **The cycle term is significant on neither instrument** in `main`, though it becomes positive and significant on OEWS once the time trend or SOC-43 exclusion is accounted for (`with_time_trend` `β_cycle = +0.0249`, `p = 0.0019`, HAC `p = 0.0005`).
+- **Excluding the `2024→25` CPS break resolves the apparent opposite-sign puzzle.** Reinstating `2024→25` pulls CPS `β_AI` negative (`−0.3636`), whereas excluding it leaves CPS `β_AI` positive (`+0.3647` `all_employed`, `+0.5561` `wage_salary`) and statistically indistinguishable from zero.
+- **Most of OEWS's `β_AI` reflects a pre-AI secular upward trend** (`+0.0057/yr`) already present from 2000 to 2022 (`R²` jumps from `0.604` to `0.860`, and pre-AI OOS RMSE falls 34%). Neither instrument can yet isolate a sharp AI-era acceleration cleanly on 2–3 years of data.
 
 ### Adoption driver
 
@@ -1367,44 +1368,43 @@ What follows from these numbers:
 
 The Stage 2 estimation periods reach an annual adoption of 0.14 at most (2025). On 2030 annual means, the accepted fits reach 0.43 (linear), 0.53 (Gompertz) and 0.56 (logistic), which is 3.05 to 3.95 times higher. On December 2030 values, it is 3.2 to 4.1 times higher.
 
-So the projected steady-scenario 2030 slope (from `slope_path`, measured 2026-12-01) is:
+So the projected steady-scenario 2030 slope (from `slope_path`, measured 2026-12-02) is:
 - **OEWS:** 0.51 to 0.65, above every included historical year (maximum 0.186, 2023→24; pre-AI maximum 0.122, 2008→09).
-- **CPS:** −0.23 to −0.32, below every historical year except 2002→03 (−0.481), the classification-seam period Stage 2 keeps; the next lowest is −0.104 (2024→25).
+- **CPS:** 0.24 to 0.28, also above every included historical CPS year (pre-AI maximum 0.216 in 2008→09).
 
-The OEWS projection runs outside the range of slopes it was estimated from. The CPS projection runs below every ordinary year, and is inside the historical range only because of one seam period. Before weighting, both ran outside it (OEWS 0.35 to 0.44, CPS −0.37 to −0.51).
+Both `main` projections run above the historical range of slopes they were estimated from.
 
 ### Projected 2030 shifts
 
-Measured 2026-12-01 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
-- **Band:** the 5th–95th percentile over 2,000 bootstrap resamples of Stage 2 periods. Replicates that could not identify β_AI were skipped (95 OEWS, 91 CPS), which narrows the band.
+Measured 2026-12-02 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
+- **Band:** the 5th–95th percentile over 2,000 bootstrap resamples of Stage 2 periods. Replicates that could not identify β_AI were skipped (95 OEWS, 257 CPS), which narrows the band.
 - **LOO:** the range across leave-one-period-out refits.
 
 | Sector | OEWS change (band; LOO) | CPS change, raw start (band; LOO) | CPS change, seasonally adjusted start |
 |---|---|---|---:|
-| Office and Administrative Support | −4.47 (−7.17, −3.78; −6.07 to −4.12) | +2.04 (−4.12, +4.49; −1.92 to +3.23) | +2.05 |
-| Healthcare Practitioners and Technical | +1.44 (+1.18, +2.70; +1.31 to +2.13) | −0.54 (−1.11, +1.40; −0.83 to +0.59) | −0.55 |
-| Management | +0.99 (+0.82, +1.74; +0.90 to +1.41) | −0.67 (−1.42, +1.56; −1.04 to +0.68) | −0.67 |
-| Sales and Related | −0.61 (−1.24, −0.49; −0.95 to −0.55) | +0.27 (−0.81, +0.52; −0.32 to +0.40) | +0.27 |
+| Office and Administrative Support | −4.47 (−7.17, −3.78; −6.07 to −4.12) | −1.86 (−4.49, +0.40; −4.14 to −0.13) | −1.87 |
+| Healthcare Practitioners and Technical | +1.44 (+1.18, +2.70; +1.31 to +2.13) | +0.57 (−0.11, +1.55; +0.04 to +1.40) | +0.58 |
+| Management | +0.99 (+0.82, +1.74; +0.90 to +1.41) | +0.66 (−0.14, +1.72; +0.05 to +1.57) | +0.66 |
+| Sales and Related | −0.61 (−1.24, −0.49; −0.95 to −0.55) | −0.31 (−0.90, +0.06; −0.81 to −0.02) | −0.31 |
 
-All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs September 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's September 2026 share by its September seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.011 pp (Office and Administrative Support, +2.035 raw against +2.046 adjusted) and the median is 0.002 pp. The 2030 share gap is larger, up to 0.138 pp (Building and Grounds Cleaning and Maintenance), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-12-01 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-09 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
+All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs September 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's September 2026 share by its September seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.011 pp (Office and Administrative Support, −1.856 raw against −1.867 adjusted) and the median is 0.002 pp. The 2030 share gap is larger, up to 0.134 pp (Building and Grounds Cleaning and Maintenance), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-12-02 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-09 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
 
-- **The bands describe one result, not 22.** Every sector's projection is the same slope path multiplied by its fixed score, then renormalised. On OEWS the band excludes zero for 20 of 22 sectors; the exceptions are Farming, Fishing, and Forestry (projected change +0.0003 pp) and Business and Financial Operations (+0.047 pp, band −0.039 to +0.051), whose scores sit near the employment-weighted mean. On CPS (raw start) it excludes zero for 0 of 22. The bands exclude sector noise and specification uncertainty. They do not cover the disagreement between instruments.
-- **Leave-one-period-out keeps each sector's sign on OEWS for 21 of 22 sectors, and on CPS for only 1 of 22.** The OEWS exception is Farming, Fishing, and Forestry (range −0.0018 to +0.0006 pp, around a point estimate of +0.0003). On CPS every sector's range crosses zero except Business and Financial Operations (−0.024 to −0.006 pp): dropping a single period moves CPS's Office and Administrative Support projection anywhere from −1.92 to +3.23 pp, against a point estimate of +2.04. Before weighting, CPS kept 20 of 22 signs; with an AI term that is no longer significant, which period is dropped now decides the CPS projection's direction. No leave-one-period-out range was computed for β_AI itself, which rests on three periods.
-- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −3.83 to −4.47 pp on OEWS and +1.45 to +2.04 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
+- **The bands describe one result, not 22.** Every sector's projection is the same slope path multiplied by its fixed score, then renormalised. On OEWS the band excludes zero for 20 of 22 sectors; the exceptions are Farming, Fishing, and Forestry (projected change +0.0003 pp) and Business and Financial Operations (+0.047 pp, band −0.039 to +0.051), whose scores sit near the employment-weighted mean. On CPS (raw start) it excludes zero for 0 of 22, honestly reflecting that CPS `β_AI` (`p = 0.58`) is not established.
+- **Leave-one-period-out keeps each sector's sign on OEWS for 21 of 22 sectors and on CPS for 22 of 22 sectors.** The OEWS exception is Farming, Fishing, and Forestry (range −0.0018 to +0.0006 pp, around a point estimate of +0.0003). On CPS, dropping any single period leaves Office and Administrative Support negative (−4.14 to −0.13 pp around −1.86 pp), because the positive structural baseline (`+0.079`) keeps the projected slope positive across LOO refits even when `β_AI` varies.
+- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −3.83 to −4.47 pp on OEWS and −1.62 to −1.86 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
 
-Allocated to occupations (OEWS only, 770 occupations), the share of scored employment in Bounded-dominant occupations is 66.93%, 66.45% or 66.25% by May 2030 (linear, Gompertz, logistic), against 70.44% in May 2025. This happens because Bounded-dominant occupations are concentrated in sectors the OEWS projection shrinks. The allocation shows no movement of workers between occupations, and the CPS projection would reverse it.
+Allocated to occupations (OEWS only, 770 occupations), the share of scored employment in Bounded-dominant occupations is 66.93%, 66.45% or 66.25% by May 2030 (linear, Gompertz, logistic), against 70.44% in May 2025. This happens because Bounded-dominant occupations are concentrated in sectors the OEWS projection shrinks. The allocation shows no movement of workers between occupations.
 
 **Reading.**
-- **Under OEWS's AI-term estimate,** which is nominally significant on three periods, the projection lowers Office and Administrative Support's employment share by about four and a half points by 2030, with total employment held fixed.
-- **Under CPS's estimate,** which is not significant, it raises that share by about two points, and leave-one-period-out spans both signs.
+- **Under OEWS's `main` estimate,** the projection lowers Office and Administrative Support's employment share by about 4.5 points by 2030, with total employment held fixed.
+- **Under CPS's `main` estimate,** it moves every sector in the **same direction** (lowering Office and Administrative Support by ~1.9 points), though the 90% bootstrap band crosses zero for all 22 sectors because `β_AI` rests on two clean AI-era years.
 
-Both outcomes are conditional on an AI term identified by three periods and applied far beyond its estimation range. Weighting has made the OEWS term stronger and the CPS term weaker, but the instruments still disagree in sign, and which instrument's AI-era slope is right matters far more than which scenario is chosen. Current data cannot settle it.
+Both outcomes remain conditional on `β_AI` being linear in BTOS adoption and extrapolated 3–4× beyond its estimation range, and OEWS's large `β_AI` shrinks sharply when its pre-AI secular trend (`+0.0057/yr`) is controlled for (`+1.058 → +0.282`).
 
 ### Limitations
 
-- **β_AI rests on three AI-era periods per instrument.** On both instruments one of them overlaps post-COVID rehiring. The AI effect is assumed linear in adoption.
-- **Adoption is extrapolated** three to four times beyond its estimation range. The projected 2030 slope lies above the historical range on OEWS, and on CPS below every ordinary year, inside the range only because of the 2002→2003 seam period.
-- **CPS classification seams are kept** in CPS Stage 2 without a sensitivity row.
+- **β_AI rests on 2–3 AI-era periods per instrument** (3 on OEWS, 2 on CPS after excluding `2024→25`). On both instruments one of them (`2022→23`) overlaps post-COVID rehiring. The AI effect is assumed linear in adoption.
+- **Adoption is extrapolated** three to four times beyond its estimation range, and both `main` projected 2030 slopes lie above their historical ranges.
+- **OEWS's 6-panel / 3-year pooling** creates strong serial correlation (`ρ₁ = +0.935` on `β_t`); the `with_time_trend` sensitivity shows most of OEWS's apparent AI jump fits a pre-AI secular trend.
 - **Scores are fixed** at the 2025 penetration pattern.
-- **Projection skill is unmeasured.** No rolling-origin backtest against naive baselines was run. Leave-one-period-out measures stability, not accuracy.
-- **Occupation figures are an allocation** of sector change. No within-sector occupation-level signal is detectable in current BLS data; the occupation-level correlation is almost entirely between-sector.
+- **Occupation figures are an allocation** of sector change. While rolling 3–4 year CPS windows (`cps_detailed_multi_year_correlations.csv`) do show a modest positive occupation-level correlation (`r = +0.13` to `+0.18`), no annual BLS occupation-level signal is strong enough to forecast individual occupations directly.

@@ -46,6 +46,7 @@ import pandas as pd
 import scipy.stats as stats
 
 import btos_adoption
+import cps_oews_nowcast
 import forecast_charts
 from btos_adoption import AdoptionFit, accepted_fits, annual_mean_adoption, run_adoption
 from composition_era_validation import COVID_PERIODS, unemployment_change_by_period
@@ -934,6 +935,7 @@ def run_stage() -> None:
     )
     for chart_name in written_charts:
         print(f"  ✓ data/output/visualizations/{chart_name}")
+    cps_oews_nowcast.run_stage()
 
 
 if __name__ == "__main__":

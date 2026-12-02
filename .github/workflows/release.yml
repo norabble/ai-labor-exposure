@@ -62,6 +62,11 @@ jobs:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
         run: uv run download_cps_history.py
 
+      - name: Download CPS occupational unemployment rates from the BLS API
+        env:
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+        run: uv run download_cps_unemployment.py
+
       # Deliberately outside the BLS zip cache gate: A-19 is a rolling monthly
       # table and must be re-fetched every run. Warns rather than fails if BLS
       # blocks the runner — seeds/cps_a19_panel.csv still carries real months.
@@ -110,6 +115,7 @@ jobs:
           | `exposure_volume_by_group.csv` | Same, rolled up to SOC major group |
           | `employment_by_demand_type.csv` | Workers in each AI demand type bucket |
           | `cps_a19_panel.csv` | CPS Table A-19 employment by SOC major group and month |
+          | `cps_unemployment_panel.csv` | CPS occupational unemployment rate by SOC major group and month |
           | `visualizations.zip` | All charts as a single download |
 
           Individual chart PNGs are also attached — see [CLAUDE.md](CLAUDE.md#outputs-reference) for descriptions.
@@ -138,6 +144,7 @@ jobs:
             data/output/exposure_volume_by_group.csv \
             data/output/employment_by_demand_type.csv \
             data/output/cps_a19_panel.csv \
+            data/output/cps_unemployment_panel.csv \
             data/output/visualizations.zip \
             data/output/visualizations/*.png
 
@@ -174,6 +181,12 @@ jobs:
             echo "No CPS panel was produced this run; leaving the seed as is."
           fi
 
+          if [ -f data/output/cps_unemployment_panel.csv ]; then
+            cp data/output/cps_unemployment_panel.csv seeds/cps_unemployment_panel.csv
+          else
+            echo "No CPS unemployment panel was produced this run; leaving the seed as is."
+          fi
+
           # The Displaced Worker Supplement release is a rolling page with no
           # archive, so a survey exists only in this seed. Losing it here loses it
           # permanently.
@@ -183,12 +196,12 @@ jobs:
             echo "No DWS panel was produced this run; leaving the seed as is."
           fi
 
-          if git diff --quiet -- docs/charts/images seeds/cps_a19_panel.csv seeds/dws_displacement_panel.csv; then
+          if git diff --quiet -- docs/charts/images seeds/cps_a19_panel.csv seeds/cps_unemployment_panel.csv seeds/dws_displacement_panel.csv; then
             echo "Charts, CPS panel and DWS panel are unchanged since main; nothing to open."
             exit 0
           fi
 
-          git add docs/charts/images seeds/cps_a19_panel.csv seeds/dws_displacement_panel.csv
+          git add docs/charts/images seeds/cps_a19_panel.csv seeds/cps_unemployment_panel.csv seeds/dws_displacement_panel.csv
           git commit -m "Refresh charts and survey panels from ${TAG_NAME}"
           git push --force-with-lease origin "$artifact_branch"
 

@@ -87,6 +87,9 @@ API_HISTORY_PATH = "data/raw/cps/a19_api_history.csv"
 
 PANEL_COLUMNS = ["month", "soc_major", "occupation", "employed_thousands", "source_reference_month"]
 PANEL_DTYPES = {"month": str, "soc_major": str, "source_reference_month": str}
+# Jan 2025 introduced NAICS-2022 industry coding, Vintage 2024 population controls,
+# and the 2025 sample redesign; trailing post-break averages start no earlier than here.
+POST_BREAK_FIRST_MONTH = "2025-01"
 
 SEASONAL_FACTOR_FIRST_YEAR = 2022  # excludes the 2020–21 COVID swings
 MINIMUM_SEASONAL_YEARS = 3
@@ -435,6 +438,55 @@ def build_year_over_year_growth(panel_df: pd.DataFrame, year_ago_month: str, lat
     growth_series = (latest_employment - year_ago_employment) / year_ago_employment
     growth_df = pd.DataFrame({"emp_growth_year_over_year": growth_series, "year_ago_employment": year_ago_employment})
     return growth_df.dropna(subset=["emp_growth_year_over_year"]).reset_index()
+
+
+def build_trailing_year_over_year_growth(
+    panel_df: pd.DataFrame,
+    end_month: str,
+    window_months: int = 12,
+    earliest_start_month: str | None = None,
+) -> pd.DataFrame:
+    """
+    Matched-month trailing average YoY growth ending at `end_month`.
+
+    For each calendar month in the trailing `window_months` ending at `end_month`,
+    keeps only months present in BOTH the current window and 12 months earlier (and
+    with year-ago month >= `earliest_start_month` when specified), so missing months
+    such as October 2025 drop cleanly from both sides without distorting seasonality.
+    """
+    employment_by_month_df = panel_df.pivot_table(index="soc_major", columns="month", values="employed_thousands", aggfunc="last")
+    end_period = pd.Period(end_month, freq="M")
+    candidate_periods = pd.period_range(end_period - (window_months - 1), end_period, freq="M")
+    available_month_set = set(employment_by_month_df.columns)
+
+    matched_pairs: list[tuple[str, str]] = []
+    for current_period in candidate_periods:
+        current_label = str(current_period)
+        prior_label = str(current_period - 12)
+        if current_label in available_month_set and prior_label in available_month_set:
+            if earliest_start_month is None or prior_label >= earliest_start_month:
+                matched_pairs.append((prior_label, current_label))
+
+    if not matched_pairs:
+        raise ValueError(f"CPS panel has no matched year-over-year month pairs in the {window_months}-month window ending {end_month}.")
+
+    prior_months = [prior_label for prior_label, _ in matched_pairs]
+    current_months = [current_label for _, current_label in matched_pairs]
+    prior_avg_employment = employment_by_month_df[prior_months].mean(axis=1)
+    current_avg_employment = employment_by_month_df[current_months].mean(axis=1)
+    trailing_growth_series = (current_avg_employment - prior_avg_employment) / prior_avg_employment
+
+    trailing_df = pd.DataFrame(
+        {
+            "prior_avg_employment": prior_avg_employment,
+            "current_avg_employment": current_avg_employment,
+            "emp_growth_trailing_yoy": trailing_growth_series,
+            "matched_month_count": len(matched_pairs),
+            "first_current_month": current_months[0],
+            "last_current_month": current_months[-1],
+        }
+    )
+    return trailing_df.dropna(subset=["emp_growth_trailing_yoy"]).reset_index()
 
 
 def build_growth_frame(panel_df: pd.DataFrame, windows: CpsComparisonWindows) -> pd.DataFrame:

@@ -33,10 +33,12 @@ Data: CPS A-19 monthly panel through September 2026; model scores from the curre
 |-------|--------|--:|--:|--:|:-------------:|
 | Rebound-adjusted | Since OEWS (May 2025 → Sep 2026) | +0.141 | 0.530 | 22 | No |
 | Rebound-adjusted | Year-over-year (Sep 2025 → Sep 2026) | −0.068 | 0.764 | 22 | Yes (negative, expected negative) |
+| Rebound-adjusted | Post-break trailing YoY (9m matched, ending Sep 2026) | +0.129 | 0.566 | 22 | No |
 | Dynamic net change | Since OEWS (May 2025 → Sep 2026) | +0.253 | 0.256 | 22 | Yes (positive, expected positive) |
 | Dynamic net change | Year-over-year (Sep 2025 → Sep 2026) | +0.362 | 0.098 | 22 | Yes (positive, expected positive) |
+| Dynamic net change | Post-break trailing YoY (9m matched, ending Sep 2026) | +0.136 | 0.547 | 22 | Yes (positive, expected positive) |
 
-Measured 2026-12-01 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; each group weighted by its CPS employment at the window's start month; `p` is the two-sided test on the weighted r). Unweighted, the four rows read +0.124, +0.038, +0.193 and +0.190. The two windows share one end month (Sep 2026) and a year of employment change, so the two rows per model are not independent measurements.
+Measured 2026-12-01 / 2026-12-02 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; each group weighted by its CPS employment at the window's start month; `p` is the two-sided test on the weighted r). Unweighted, the Since-OEWS and single-month YoY rows read +0.124, +0.038, +0.193 and +0.190, and the post-Jan-2025 matched trailing YoY rows read +0.210 (rebound) and +0.208 (dynamic). The windows share one end month (`Sep 2026`) and overlapping employment change, so the rows per model are not independent measurements. Post-break trailing YoY restricts both baseline (`2025-01..2025-09`) and current (`2026-01..2026-09`) averages to matched calendar months from January 2025 onward (9 months, excluding missing `2025-10`), smoothing single-month endpoint noise without crossing the large January 2025 population-control break.
 
 **No result is conventionally significant** (0 of 4; smallest p = 0.098, against a threshold of |r| ≈ 0.42 at n = 22). The dynamic model's r is +0.253 since OEWS and +0.362 year-over-year, both the correct sign and neither significant. These data do not distinguish a weak positive relationship from none.
 

@@ -21,6 +21,7 @@ import pytest
 from cps_panel import (
     CpsComparisonWindows,
     build_growth_frame,
+    build_trailing_year_over_year_growth,
     build_year_over_year_growth,
     check_release_against_history,
     extract_total_month_columns,
@@ -278,6 +279,42 @@ class TestBuildYearOverYearGrowth:
         assert june_growth_df.loc["15", "emp_growth_year_over_year"] == pytest.approx(0.5)
         assert june_growth_df.loc["15", "year_ago_employment"] == pytest.approx(100.0)
         assert august_growth_df.loc["15", "emp_growth_year_over_year"] == pytest.approx(0.25)
+
+
+class TestBuildTrailingYearOverYearGrowth:
+    def test_computes_exact_trailing_growth_on_complete_24_months(self):
+        rows = [(str(month), "15", 100.0) for month in pd.period_range("2024-01", "2024-12", freq="M")] + [
+            (str(month), "15", 112.0) for month in pd.period_range("2025-01", "2025-12", freq="M")
+        ]
+        trailing_df = build_trailing_year_over_year_growth(_panel(rows), "2025-12", window_months=12).set_index("soc_major")
+        assert trailing_df.loc["15", "matched_month_count"] == 12
+        assert trailing_df.loc["15", "prior_avg_employment"] == pytest.approx(100.0)
+        assert trailing_df.loc["15", "current_avg_employment"] == pytest.approx(112.0)
+        assert trailing_df.loc["15", "emp_growth_trailing_yoy"] == pytest.approx(0.12)
+
+    def test_skips_missing_month_and_respects_post_break_start(self):
+        rows = []
+        for month in pd.period_range("2024-10", "2026-09", freq="M"):
+            label = str(month)
+            if label == "2025-10":
+                continue  # shutdown month absent from both numerator and denominator
+            level = 100.0 if month < pd.Period("2025-10", freq="M") else 120.0
+            rows.append((label, "15", level))
+        trailing_df = build_trailing_year_over_year_growth(
+            _panel(rows), "2026-09", window_months=12, earliest_start_month="2025-01"
+        ).set_index("soc_major")
+        # 2025-10..2026-09 has 11 present months; 2025-10 is absent, so 2024-10 is also excluded;
+        # all 2025-01..2025-09 (except absent 2025-10) satisfy >= 2025-01 -> 8 months (2026-01..2026-09 minus none? Wait:
+        # 2025-01..2025-09 are 9 months -> 2026-01..2026-09 matched! 2025-11 & 2025-12 have year-ago 2024-11 & 2024-12 < 2025-01).
+        assert trailing_df.loc["15", "matched_month_count"] == 9
+        assert trailing_df.loc["15", "first_current_month"] == "2026-01"
+        assert trailing_df.loc["15", "last_current_month"] == "2026-09"
+        assert trailing_df.loc["15", "emp_growth_trailing_yoy"] == pytest.approx(0.20)
+
+    def test_raises_when_no_matched_pair_exists(self):
+        panel_df = _panel([("2025-05", "15", 100.0), ("2026-09", "15", 110.0)])
+        with pytest.raises(ValueError, match="no matched year-over-year month pairs"):
+            build_trailing_year_over_year_growth(panel_df, "2026-09", window_months=12)
 
     def test_drops_groups_missing_from_either_endpoint(self):
         panel_df = _panel([("2025-06", "15", 100.0), ("2026-06", "15", 150.0), ("2026-06", "23", 80.0)])

@@ -26,7 +26,8 @@ Inputs:
   • unemployment rate LNS14000000                  (BLS API, via composition_era_validation)
 Outputs:
   • data/output/forecast_period_slopes.csv
-  • data/output/forecast_slope_decomposition.csv
+  • data/output/forecast_slope_decomposition.csv (with HAC SEs and trend / without-SOC-43 / wage-salary sensitivities)
+  • data/output/forecast_stage2_oos_backtest.csv
   • data/output/forecast_sector_paths.csv
   • data/output/forecast_sector_stability.csv
   • data/output/forecast_occupation_allocation_2030.csv
@@ -45,6 +46,7 @@ import pandas as pd
 import scipy.stats as stats
 
 import btos_adoption
+import cps_oews_nowcast
 import forecast_charts
 from btos_adoption import AdoptionFit, accepted_fits, annual_mean_adoption, run_adoption
 from composition_era_validation import COVID_PERIODS, unemployment_change_by_period
@@ -55,10 +57,12 @@ from weighted_stats import weighted_linear_fit
 DYNAMIC_REPORT_PATH = "data/output/occupation_dynamic_model_report.csv"
 OEWS_SECTOR_TRENDS_PATH = "data/output/bls_sector_trends.csv"
 CPS_SECTOR_TRENDS_PATH = "data/output/cps_major_rollup_trends.csv"
+CPS_WAGE_SALARY_TRENDS_PATH = "data/output/cps_major_rollup_trends_wage_salary.csv"
 CPS_A19_PANEL_PATH = "data/output/cps_a19_panel.csv"
 
 PERIOD_SLOPES_OUTPUT_PATH = "data/output/forecast_period_slopes.csv"
 DECOMPOSITION_OUTPUT_PATH = "data/output/forecast_slope_decomposition.csv"
+BACKTEST_OUTPUT_PATH = "data/output/forecast_stage2_oos_backtest.csv"
 SECTOR_PATHS_OUTPUT_PATH = "data/output/forecast_sector_paths.csv"
 STABILITY_OUTPUT_PATH = "data/output/forecast_sector_stability.csv"
 OCCUPATION_OUTPUT_PATH = "data/output/forecast_occupation_allocation_2030.csv"
@@ -67,21 +71,26 @@ OCCUPATION_OUTPUT_PATH = "data/output/forecast_occupation_allocation_2030.csv"
 # growth the score did not cause. Excluded from the main Stage 2 fit, kept in a
 # sensitivity row. decompose_fit_strength keeps them — a deliberate departure.
 OEWS_EXCLUDED_PERIODS = {"2009_2010": "SOC 2010 revision level break", "2018_2019": "SOC 2018 revision level break"}
+CPS_BREAK_PERIODS = {
+    "2002_2003": "Census 2002 occupation classification break",
+    "2024_2025": "Jan 2025 CPS industry classification, population controls, and sample redesign break",
+}
 COMPLETE_YEAR_MONTHS = 12
 
 
 def cps_excluded_periods(detailed_panel_df: pd.DataFrame) -> dict[str, str]:
-    """Exclude the CPS rollup's terminal period when its last year averages fewer than 12 months.
+    """Exclude CPS classification/design breaks plus any incomplete terminal year.
 
     The rollup (cps_major_rollup_trends.csv) is built from the IPUMS detailed panel,
     not from A-19, so its month count comes from that panel's months_observed.
     """
+    excluded = dict(CPS_BREAK_PERIODS)
     months_by_year = detailed_panel_df.groupby("year")["months_observed"].max()
     terminal_year = int(months_by_year.index.max())
     months_observed = int(months_by_year[terminal_year])
-    if months_observed >= COMPLETE_YEAR_MONTHS:
-        return {}
-    return {f"{terminal_year - 1}_{terminal_year}": f"partial year ({terminal_year} averages {months_observed} months)"}
+    if months_observed < COMPLETE_YEAR_MONTHS:
+        excluded[f"{terminal_year - 1}_{terminal_year}"] = f"partial year ({terminal_year} averages {months_observed} months)"
+    return excluded
 
 
 PERIOD_SLOPE_COLUMNS = [
@@ -186,7 +195,24 @@ def estimate_period_slopes(panel_df: pd.DataFrame, scores: pd.Series, instrument
 
 PRE_ADOPTION_LAST_YEAR = 2022
 DECOMPOSITION_TERMS = ("structural", "cycle", "ai")
-DECOMPOSITION_COLUMNS = ["term", "coefficient", "std_error", "t_statistic", "p_value", "r_squared", "n_periods"]
+TREND_DECOMPOSITION_TERMS = ("structural", "cycle", "trend", "ai")
+TREND_ORIGIN_YEAR = 2000
+HAC_MAX_LAGS = 2
+EXCLUDED_LEVERAGE_SECTOR = "43"
+BACKTEST_MINIMUM_TRAIN_PERIODS = 10
+DECOMPOSITION_COLUMNS = [
+    "term",
+    "coefficient",
+    "std_error",
+    "t_statistic",
+    "p_value",
+    "std_error_hac",
+    "t_statistic_hac",
+    "p_value_hac",
+    "r_squared",
+    "n_periods",
+]
+BACKTEST_COLUMNS = ["instrument", "model", "n_oos_periods", "first_oos_year", "last_oos_year", "rmse", "mae"]
 
 
 def attach_drivers(period_slopes_df: pd.DataFrame, unemployment_change: pd.Series, adoption_by_year: pd.Series) -> pd.DataFrame:
@@ -214,6 +240,8 @@ def _design_matrix(stage2_df: pd.DataFrame, terms) -> np.ndarray:
         "cycle": stage2_df["unemployment_change"].to_numpy(float),
         "ai": stage2_df["adoption"].to_numpy(float),
     }
+    if "trend" in terms:
+        columns["trend"] = stage2_df["end_year"].to_numpy(float) - TREND_ORIGIN_YEAR
     return np.column_stack([columns[term] for term in terms])
 
 
@@ -221,6 +249,22 @@ def _weighted_least_squares(design_matrix: np.ndarray, slopes: np.ndarray, weigh
     root_weights = np.sqrt(weights)
     coefficients, *_ = np.linalg.lstsq(design_matrix * root_weights[:, None], slopes * root_weights, rcond=None)
     return coefficients
+
+
+def _newey_west_covariance(
+    design_matrix: np.ndarray, residuals: np.ndarray, weights: np.ndarray, max_lags: int = HAC_MAX_LAGS
+) -> np.ndarray:
+    """Bartlett-kernel Newey-West HAC covariance for weighted least squares."""
+    period_count, parameter_count = design_matrix.shape
+    xtwx_inverse = np.linalg.inv(design_matrix.T @ (design_matrix * weights[:, None]))
+    weighted_scores = design_matrix * (weights * residuals)[:, None]
+    meat_matrix = weighted_scores.T @ weighted_scores
+    effective_lags = min(max_lags, period_count - 1)
+    for lag in range(1, effective_lags + 1):
+        bartlett_weight = 1.0 - lag / (effective_lags + 1.0)
+        lag_cross = weighted_scores[lag:].T @ weighted_scores[:-lag]
+        meat_matrix = meat_matrix + bartlett_weight * (lag_cross + lag_cross.T)
+    return (period_count / (period_count - parameter_count)) * xtwx_inverse @ meat_matrix @ xtwx_inverse
 
 
 def fit_coefficients(stage2_df: pd.DataFrame, terms=DECOMPOSITION_TERMS) -> dict[str, float] | None:
@@ -233,51 +277,109 @@ def fit_coefficients(stage2_df: pd.DataFrame, terms=DECOMPOSITION_TERMS) -> dict
     return dict(zip(terms, coefficients))
 
 
-def decompose_slopes(stage2_df: pd.DataFrame) -> pd.DataFrame:
-    """Stage 2: WLS of β_t on (1, ΔU_t, A_t), weights 1/se². Drops the AI term with a warning if unidentified."""
-    nonpositive_periods = stage2_df.loc[stage2_df["std_error"] <= 0, "period"].tolist()
+def decompose_slopes(
+    stage2_df: pd.DataFrame, terms: tuple[str, ...] = DECOMPOSITION_TERMS, hac_max_lags: int = HAC_MAX_LAGS
+) -> pd.DataFrame:
+    """Stage 2: WLS of β_t on the requested terms, weights 1/se², with standard and Newey-West HAC SEs."""
+    ordered_df = (
+        stage2_df.sort_values("end_year").reset_index(drop=True) if "end_year" in stage2_df.columns else stage2_df.reset_index(drop=True)
+    )
+    nonpositive_periods = ordered_df.loc[ordered_df["std_error"] <= 0, "period"].tolist()
     if nonpositive_periods:
         raise ValueError(f"Period(s) {nonpositive_periods} have a non-positive standard error; their WLS weight would be infinite")
-    terms = list(DECOMPOSITION_TERMS)
-    if np.linalg.matrix_rank(_design_matrix(stage2_df, terms)) < len(terms):
+    active_terms = list(terms)
+    if "ai" in active_terms and np.linalg.matrix_rank(_design_matrix(ordered_df, active_terms)) < len(active_terms):
         warnings.warn(
             "The AI term is not identified (no period with nonzero adoption, or adoption collinear with the "
-            "other terms); fitting structural + cycle only.",
+            "other terms); dropping ai from Stage 2.",
             stacklevel=2,
         )
-        terms = terms[:2]
+        active_terms = [term for term in active_terms if term != "ai"]
 
-    design_matrix = _design_matrix(stage2_df, terms)
-    slopes = stage2_df["slope"].to_numpy(float)
-    weights = 1.0 / stage2_df["std_error"].to_numpy(float) ** 2
-    degrees_of_freedom = len(stage2_df) - len(terms)
+    design_matrix = _design_matrix(ordered_df, active_terms)
+    slopes = ordered_df["slope"].to_numpy(float)
+    weights = 1.0 / ordered_df["std_error"].to_numpy(float) ** 2
+    degrees_of_freedom = len(ordered_df) - len(active_terms)
     if degrees_of_freedom <= 0:
-        raise ValueError(f"Stage 2 needs more than {len(terms)} periods, got {len(stage2_df)}")
+        raise ValueError(f"Stage 2 needs more than {len(active_terms)} periods, got {len(ordered_df)}")
 
     coefficients = _weighted_least_squares(design_matrix, slopes, weights)
     residuals = slopes - design_matrix @ coefficients
     residual_variance = np.sum(weights * residuals**2) / degrees_of_freedom
     covariance = residual_variance * np.linalg.inv(design_matrix.T @ (design_matrix * weights[:, None]))
     std_errors = np.sqrt(np.diag(covariance))
+    hac_covariance = _newey_west_covariance(design_matrix, residuals, weights, max_lags=hac_max_lags)
+    std_errors_hac = np.sqrt(np.maximum(np.diag(hac_covariance), 0.0))
     with np.errstate(divide="ignore", invalid="ignore"):
         t_statistics = coefficients / std_errors
+        t_statistics_hac = coefficients / std_errors_hac
     p_values = 2.0 * stats.t.sf(np.abs(t_statistics), degrees_of_freedom)
+    p_values_hac = 2.0 * stats.t.sf(np.abs(t_statistics_hac), degrees_of_freedom)
     weighted_mean = np.average(slopes, weights=weights)
     total_sum_of_squares = np.sum(weights * (slopes - weighted_mean) ** 2)
     r_squared = 1.0 - np.sum(weights * residuals**2) / total_sum_of_squares if total_sum_of_squares > 0 else np.nan
 
     return pd.DataFrame(
         {
-            "term": terms,
+            "term": active_terms,
             "coefficient": coefficients,
             "std_error": std_errors,
             "t_statistic": t_statistics,
             "p_value": p_values,
+            "std_error_hac": std_errors_hac,
+            "t_statistic_hac": t_statistics_hac,
+            "p_value_hac": p_values_hac,
             "r_squared": r_squared,
-            "n_periods": len(stage2_df),
+            "n_periods": len(ordered_df),
         },
         columns=DECOMPOSITION_COLUMNS,
     )
+
+
+def rolling_origin_pre_ai_backtest(
+    stage2_df: pd.DataFrame, instrument: str, minimum_train_periods: int = BACKTEST_MINIMUM_TRAIN_PERIODS
+) -> pd.DataFrame:
+    """Expanding-window pre-AI (end_year <= 2022) 1-step-ahead OOS check of flat vs. time-trend vs. naive lag-1."""
+    pre_ai_df = stage2_df[stage2_df["end_year"] <= PRE_ADOPTION_LAST_YEAR].sort_values("end_year").reset_index(drop=True)
+    if len(pre_ai_df) <= minimum_train_periods:
+        return pd.DataFrame(columns=BACKTEST_COLUMNS)
+
+    errors_by_model: dict[str, list[float]] = {"flat": [], "trend": [], "naive_lag1": []}
+    oos_years: list[int] = []
+    for test_index in range(minimum_train_periods, len(pre_ai_df)):
+        train_df = pre_ai_df.iloc[:test_index]
+        test_row = pre_ai_df.iloc[test_index]
+        actual_slope = float(test_row["slope"])
+        flat_coeffs = fit_coefficients(train_df, ("structural", "cycle"))
+        trend_coeffs = fit_coefficients(train_df, ("structural", "cycle", "trend"))
+        if flat_coeffs is None or trend_coeffs is None:
+            continue
+        unemployment_step = float(test_row["unemployment_change"])
+        trend_step = float(test_row["end_year"] - TREND_ORIGIN_YEAR)
+        errors_by_model["flat"].append(actual_slope - (flat_coeffs["structural"] + flat_coeffs["cycle"] * unemployment_step))
+        errors_by_model["trend"].append(
+            actual_slope - (trend_coeffs["structural"] + trend_coeffs["cycle"] * unemployment_step + trend_coeffs["trend"] * trend_step)
+        )
+        errors_by_model["naive_lag1"].append(actual_slope - float(train_df.iloc[-1]["slope"]))
+        oos_years.append(int(test_row["end_year"]))
+
+    if not oos_years:
+        return pd.DataFrame(columns=BACKTEST_COLUMNS)
+    summary_rows = []
+    for model_name, model_errors in errors_by_model.items():
+        error_array = np.asarray(model_errors, dtype=float)
+        summary_rows.append(
+            {
+                "instrument": instrument,
+                "model": model_name,
+                "n_oos_periods": len(error_array),
+                "first_oos_year": min(oos_years),
+                "last_oos_year": max(oos_years),
+                "rmse": float(np.sqrt(np.mean(error_array**2))),
+                "mae": float(np.mean(np.abs(error_array))),
+            }
+        )
+    return pd.DataFrame(summary_rows, columns=BACKTEST_COLUMNS)
 
 
 def coefficients_from(decomposition_df: pd.DataFrame) -> dict[str, float]:
@@ -318,8 +420,9 @@ def estimate_instrument(
     excluded_periods: dict[str, str],
     unemployment_change: pd.Series,
     adoption_fits: dict[str, AdoptionFit],
+    wage_salary_panel_df: pd.DataFrame | None = None,
 ) -> tuple[InstrumentEstimate, pd.DataFrame]:
-    """Stages 1–2 for one instrument, plus the excluded-period and adoption-backcast sensitivity rows."""
+    """Stages 1–2 for one instrument, plus excluded-period, trend, leverage, wage-salary and backcast sensitivities."""
     period_slopes_df = estimate_period_slopes(panel_df, scores, instrument, excluded_periods)
     adoption_years = sorted(period_slopes_df["end_year"].loc[lambda end_years: end_years > PRE_ADOPTION_LAST_YEAR])
 
@@ -339,6 +442,22 @@ def estimate_instrument(
         decomposition_frames.append(
             _labelled(decompose_slopes(stage2_input(driven_df, include_excluded=True)), instrument, "with_excluded_periods")
         )
+    if len(main_stage2_df) > len(TREND_DECOMPOSITION_TERMS):
+        decomposition_frames.append(
+            _labelled(decompose_slopes(main_stage2_df, terms=TREND_DECOMPOSITION_TERMS), instrument, "with_time_trend")
+        )
+    if EXCLUDED_LEVERAGE_SECTOR in panel_df.index and len(panel_df) > 3:
+        no43_slopes_df = estimate_period_slopes(panel_df.drop(index=EXCLUDED_LEVERAGE_SECTOR), scores, instrument, excluded_periods)
+        no43_stage2_df = stage2_input(attach_drivers(no43_slopes_df, unemployment_change, main_adoption))
+        if len(no43_stage2_df) > len(DECOMPOSITION_TERMS):
+            decomposition_frames.append(_labelled(decompose_slopes(no43_stage2_df), instrument, "without_soc_43"))
+    if wage_salary_panel_df is not None:
+        ws_slopes_df = estimate_period_slopes(wage_salary_panel_df, scores, instrument, excluded_periods)
+        ws_adoption_years = sorted(ws_slopes_df["end_year"].loc[lambda end_years: end_years > PRE_ADOPTION_LAST_YEAR])
+        ws_adoption = annual_mean_adoption(adoption_fits[STAGE2_ADOPTION_FIT], ws_adoption_years)
+        ws_stage2_df = stage2_input(attach_drivers(ws_slopes_df, unemployment_change, ws_adoption))
+        if len(ws_stage2_df) > len(DECOMPOSITION_TERMS):
+            decomposition_frames.append(_labelled(decompose_slopes(ws_stage2_df), instrument, "wage_salary"))
     for fit_name, adoption_fit in adoption_fits.items():
         if fit_name == STAGE2_ADOPTION_FIT:
             continue
@@ -394,19 +513,41 @@ def _load_inputs() -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     return _load_dynamic_report(), panels
 
 
-def print_checkpoint(estimates: dict[str, InstrumentEstimate]) -> None:
+def print_checkpoint(
+    estimates: dict[str, InstrumentEstimate],
+    decomposition_df: pd.DataFrame | None = None,
+    backtest_df: pd.DataFrame | None = None,
+) -> None:
     """The Stage 2 result the plan's checkpoint task reads: β_AI and its p-value per instrument."""
     print("\n  Stage 2 — β_t = β_structural + β_cycle·ΔU + β_AI·A  (main specification)")
     for instrument, estimate in estimates.items():
         for row in estimate.decomposition_df.itertuples():
             print(
                 f"    {instrument:<5} {row.term:<11} {row.coefficient:+.5f}  se {row.std_error:.5f}  "
-                f"p = {row.p_value:.4f}  (n = {row.n_periods}, R² = {row.r_squared:.3f})"
+                f"p = {row.p_value:.4f}  (HAC se {row.std_error_hac:.5f}, p = {row.p_value_hac:.4f}; "
+                f"n = {row.n_periods}, R² = {row.r_squared:.3f})"
+            )
+    if decomposition_df is not None:
+        sensitivity_specs = ("with_time_trend", "without_soc_43", "wage_salary")
+        sens_ai_df = decomposition_df[decomposition_df["specification"].isin(sensitivity_specs) & (decomposition_df["term"] == "ai")]
+        if not sens_ai_df.empty:
+            print("\n  Stage 2 β_AI sensitivities:")
+            for row in sens_ai_df.itertuples():
+                print(
+                    f"    {row.instrument:<5} {row.specification:<16} {row.coefficient:+.5f}  "
+                    f"p = {row.p_value:.4f}  p_hac = {row.p_value_hac:.4f}  (n = {row.n_periods}, R² = {row.r_squared:.3f})"
+                )
+    if backtest_df is not None and not backtest_df.empty:
+        print("\n  Stage 2 pre-AI rolling-origin OOS backtest:")
+        for row in backtest_df.itertuples():
+            print(
+                f"    {row.instrument:<5} {row.model:<11} RMSE={row.rmse:.4f}  MAE={row.mae:.4f}  "
+                f"({row.first_oos_year}–{row.last_oos_year}, n={row.n_oos_periods})"
             )
 
 
 def run_estimation() -> tuple[dict[str, InstrumentEstimate], dict[str, AdoptionFit]] | None:
-    """Stages 1–2 for both instruments; writes the period-slope and decomposition CSVs."""
+    """Stages 1–2 for both instruments; writes the period-slope, decomposition, and pre-AI backtest CSVs."""
     _, adoption_fits = run_adoption()
     dynamic_report_df, panels = _load_inputs()
 
@@ -426,13 +567,24 @@ def run_estimation() -> tuple[dict[str, InstrumentEstimate], dict[str, AdoptionF
         excluded_periods_by_instrument["cps"] = cps_excluded_periods(
             pd.read_csv(CPS_DETAILED_PANEL_PATH, usecols=["year", "months_observed"])
         )
+    wage_salary_panel_df = (
+        sector_employment_panel(pd.read_csv(CPS_WAGE_SALARY_TRENDS_PATH))
+        if "cps" in panels and os.path.exists(CPS_WAGE_SALARY_TRENDS_PATH)
+        else None
+    )
 
     scores = sector_scores(dynamic_report_df)
-    estimates, slope_frames, decomposition_frames = {}, [], []
+    estimates, slope_frames, decomposition_frames, backtest_frames = {}, [], [], []
     for instrument, panel_df in panels.items():
         try:
             estimate, decomposition_rows = estimate_instrument(
-                instrument, panel_df, scores, excluded_periods_by_instrument[instrument], unemployment_change, usable_fits
+                instrument,
+                panel_df,
+                scores,
+                excluded_periods_by_instrument[instrument],
+                unemployment_change,
+                usable_fits,
+                wage_salary_panel_df=wage_salary_panel_df if instrument == "cps" else None,
             )
         except MissingDriverError as missing_driver:
             print(f"  ⚠ {missing_driver}; skipping the composition forecast.")
@@ -440,11 +592,16 @@ def run_estimation() -> tuple[dict[str, InstrumentEstimate], dict[str, AdoptionF
         estimates[instrument] = estimate
         slope_frames.append(estimate.driven_df)
         decomposition_frames.append(decomposition_rows)
+        backtest_frames.append(rolling_origin_pre_ai_backtest(estimate.stage2_df, instrument))
 
+    all_decomposition_df = pd.concat(decomposition_frames, ignore_index=True)
+    non_empty_backtests = [frame for frame in backtest_frames if not frame.empty]
+    backtest_df = pd.concat(non_empty_backtests, ignore_index=True) if non_empty_backtests else pd.DataFrame(columns=BACKTEST_COLUMNS)
     pd.concat(slope_frames, ignore_index=True).to_csv(PERIOD_SLOPES_OUTPUT_PATH, index=False)
-    pd.concat(decomposition_frames, ignore_index=True).to_csv(DECOMPOSITION_OUTPUT_PATH, index=False)
-    print(f"  ✓ {PERIOD_SLOPES_OUTPUT_PATH}\n  ✓ {DECOMPOSITION_OUTPUT_PATH}")
-    print_checkpoint(estimates)
+    all_decomposition_df.to_csv(DECOMPOSITION_OUTPUT_PATH, index=False)
+    backtest_df.to_csv(BACKTEST_OUTPUT_PATH, index=False)
+    print(f"  ✓ {PERIOD_SLOPES_OUTPUT_PATH}\n  ✓ {DECOMPOSITION_OUTPUT_PATH}\n  ✓ {BACKTEST_OUTPUT_PATH}")
+    print_checkpoint(estimates, all_decomposition_df, backtest_df)
     return estimates, usable_fits
 
 
@@ -778,6 +935,7 @@ def run_stage() -> None:
     )
     for chart_name in written_charts:
         print(f"  ✓ data/output/visualizations/{chart_name}")
+    cps_oews_nowcast.run_stage()
 
 
 if __name__ == "__main__":

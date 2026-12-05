@@ -28,11 +28,13 @@ Inputs:
   • data/output/bls_trends.csv, bls_sector_trends.csv, seeds/cps_occupation_panel.csv
 Outputs:
   • data/output/cps_detailed_period_correlations.csv
+  • data/output/cps_detailed_multi_year_correlations.csv
   • data/output/composition_model_era_comparison_cps_detailed.csv
   • data/output/composition_cycle_decomposition_cps_detailed.csv
   • data/output/cps_detailed_eligibility_sweep.csv
+  • data/output/cps_major_rollup_trends.csv
+  • data/output/cps_major_rollup_trends_wage_salary.csv
   • data/output/visualizations/composition_model_signal_over_time_cps_detailed.png
-  (Tasks 12–13 add the rollup and the measurement outputs.)
 """
 
 import os
@@ -51,6 +53,7 @@ from cps_detailed_measurement import (
     build_detailed_trends,
     eligible_for_period,
     fixed_set_units,
+    growth_frame,
     load_detailed_panel,
     measure_vintage_seams,
     period_reliability,
@@ -78,8 +81,11 @@ from weighted_stats import start_employment_column, weighted_pearson
 RSE_CUTOFF = 0.20
 SWEEP_CUTOFFS = (0.10, 0.20, 0.30, None)
 MINIMUM_LABELED_SHARE = 0.8
+MULTI_YEAR_HORIZONS = (3, 4)
+MULTI_YEAR_UNIVERSES = ("all_employed", "wage_salary")
 
 PERIOD_OUTPUT_PATH = "data/output/cps_detailed_period_correlations.csv"
+MULTI_YEAR_OUTPUT_PATH = "data/output/cps_detailed_multi_year_correlations.csv"
 ERA_OUTPUT_PATH = "data/output/composition_model_era_comparison_cps_detailed.csv"
 CYCLE_OUTPUT_PATH = "data/output/composition_cycle_decomposition_cps_detailed.csv"
 SWEEP_OUTPUT_PATH = "data/output/cps_detailed_eligibility_sweep.csv"
@@ -102,6 +108,23 @@ PERIOD_COLUMNS = [
     "era",
     "is_covid",
     "is_seam",
+    "reliability",
+    "fit_r_corrected",
+]
+MULTI_YEAR_COLUMNS = [
+    "window",
+    "horizon_years",
+    "start_year",
+    "end_year",
+    "universe",
+    "score",
+    "fit_r",
+    "fit_r_unweighted",
+    "fit_p",
+    "n_units",
+    "era",
+    "spans_covid",
+    "spans_seam",
     "reliability",
     "fit_r_corrected",
 ]
@@ -273,6 +296,98 @@ def _write(frame: pd.DataFrame, path: str) -> None:
     print(f"  ✓ {path}")
 
 
+def detailed_multi_year_correlations(
+    unit_scores_df: pd.DataFrame,
+    panel_df: pd.DataFrame,
+    score_columns: list[str],
+    labeled: pd.Index,
+    horizons: tuple[int, ...] = MULTI_YEAR_HORIZONS,
+    universes: tuple[str, ...] = MULTI_YEAR_UNIVERSES,
+    cutoff: float | None = RSE_CUTOFF,
+) -> pd.DataFrame:
+    """All rolling multi-year cumulative windows across universes, lifting reliability above single-year noise."""
+    scores_by_unit = unit_scores_df.set_index("occ1990dd")
+    available_universes = set(panel_df["universe"].unique())
+    covid_periods = set(era_validation.COVID_PERIODS)
+    seam_periods = set(SEAM_PERIODS)
+    window_rows = []
+    for universe in universes:
+        if universe not in available_universes:
+            continue
+        rse_df = relative_standard_errors(panel_df, universe)
+        available_years = sorted(rse_df.columns)
+        available_year_set = set(available_years)
+        for horizon_years in horizons:
+            for start_year in available_years:
+                end_year = start_year + horizon_years
+                if end_year not in available_year_set:
+                    continue
+                units = eligible_for_period(rse_df, start_year, end_year, cutoff).intersection(labeled)
+                window_growth_df = growth_frame(panel_df, start_year, end_year, universe)
+                reliability = reliability_for_units(panel_df, start_year, end_year, units, universe, weight_by_employment=True)
+                step_periods = {f"{year}_{year + 1}" for year in range(start_year, end_year)}
+                spans_covid = bool(step_periods & covid_periods)
+                spans_seam = bool(step_periods & seam_periods)
+                era = "ai" if start_year >= 2022 else ("pre_ai" if end_year <= 2022 else "mixed")
+                window_label = f"{start_year}_{end_year}"
+                for score_column in score_columns:
+                    if score_column not in scores_by_unit.columns:
+                        continue
+                    paired_df = pd.DataFrame(
+                        {
+                            "score": scores_by_unit[score_column].reindex(units),
+                            "growth": window_growth_df["growth"].reindex(units),
+                            "start_employment": window_growth_df["start_employment"].reindex(units),
+                        }
+                    ).dropna()
+                    paired_df = paired_df[paired_df["start_employment"] > 0]
+                    if (
+                        len(paired_df) < era_validation.MINIMUM_UNITS
+                        or paired_df["score"].nunique() < 2
+                        or paired_df["growth"].nunique() < 2
+                    ):
+                        continue
+                    unit_fit = weighted_pearson(paired_df["score"], paired_df["growth"], paired_df["start_employment"])
+                    window_rows.append(
+                        {
+                            "window": window_label,
+                            "horizon_years": horizon_years,
+                            "start_year": start_year,
+                            "end_year": end_year,
+                            "universe": universe,
+                            "score": score_column,
+                            "fit_r": float(unit_fit.r),
+                            "fit_r_unweighted": float(unit_fit.unweighted_r),
+                            "fit_p": float(unit_fit.p),
+                            "n_units": unit_fit.n,
+                            "era": era,
+                            "spans_covid": spans_covid,
+                            "spans_seam": spans_seam,
+                            "reliability": reliability,
+                            "fit_r_corrected": corrected_correlation(float(unit_fit.r), reliability),
+                        }
+                    )
+    return pd.DataFrame(window_rows, columns=MULTI_YEAR_COLUMNS)
+
+
+def _print_multi_year_summary(multi_year_df: pd.DataFrame) -> None:
+    if multi_year_df.empty:
+        return
+    print("\n  Multi-year cumulative CPS windows (reliability & weighted net_employment_change r):")
+    focus_df = multi_year_df[multi_year_df["score"] == "net_employment_change"]
+    if focus_df.empty:
+        focus_df = multi_year_df[multi_year_df["score"] == multi_year_df["score"].iloc[0]]
+    for (universe, horizon_years), group_df in focus_df.groupby(["universe", "horizon_years"]):
+        clean_pre = group_df[(group_df["era"] == "pre_ai") & (~group_df["spans_covid"]) & (~group_df["spans_seam"])]
+        pre_rel = f"{clean_pre['reliability'].median():.3f}" if not clean_pre.empty else "n/a"
+        pre_r = f"{clean_pre['fit_r'].median():+.3f}" if not clean_pre.empty else "n/a"
+        ai_rows = group_df[group_df["era"] == "ai"]
+        ai_summary = ", ".join(
+            f"{row.window}: rel={row.reliability:.3f} r={row.fit_r:+.3f} (p={row.fit_p:.3f})" for row in ai_rows.itertuples()
+        )
+        print(f"    {universe:<12} {horizon_years}y: pre-AI clean median rel={pre_rel}, r={pre_r} | AI: {ai_summary or 'none'}")
+
+
 def run_detailed_level(
     unit_scores_df: pd.DataFrame,
     direct_scores_df: pd.DataFrame | None,
@@ -314,11 +429,15 @@ def run_detailed_level(
         era_validation.print_cycle_decomposition(cycle_df[cycle_df["run"] == "headline"].drop(columns="run"))
 
     _write(eligibility_sweep(unit_scores_df, trends_df, panel_df, score_columns, labeled, fixed_period_df), SWEEP_OUTPUT_PATH)
+    multi_year_df = detailed_multi_year_correlations(unit_scores_df, panel_df, score_columns, labeled)
+    _write(multi_year_df, MULTI_YEAR_OUTPUT_PATH)
+    _print_multi_year_summary(multi_year_df)
     era_validation.plot_signal_over_time(views["headline"], output_dir, level="cps_detailed")
     return era_df
 
 
 ROLLUP_TRENDS_OUTPUT_PATH = "data/output/cps_major_rollup_trends.csv"
+WAGE_SALARY_ROLLUP_TRENDS_OUTPUT_PATH = "data/output/cps_major_rollup_trends_wage_salary.csv"
 MAJOR_ERA_OUTPUT_PATH = "data/output/composition_model_era_comparison_cps_major.csv"
 MAJOR_CYCLE_OUTPUT_PATH = "data/output/composition_cycle_decomposition_cps_major.csv"
 MAJOR_OEWS_AGREEMENT_OUTPUT_PATH = "data/output/cps_major_oews_agreement.csv"
@@ -461,6 +580,8 @@ def run_major_level(panel_df: pd.DataFrame, bridge_weights_df: pd.DataFrame, out
     print(f"  Employment the chain reaches: {coverage.min():.4f}-{coverage.max():.4f} of the panel, by year")
     rollup_trends_df = build_rollup_trends(rollup_df)
     _write(rollup_trends_df, ROLLUP_TRENDS_OUTPUT_PATH)
+    wage_salary_trends_df = build_rollup_trends(rollup_to_majors(panel_df, bridge_weights_df, "wage_salary"))
+    _write(wage_salary_trends_df, WAGE_SALARY_ROLLUP_TRENDS_OUTPUT_PATH)
 
     scored_df, employment_column, _, score_columns = era_validation.load_scored_occupations()
     period_df = major_period_correlations(major_scores(scored_df, employment_column, score_columns), rollup_trends_df, score_columns)
@@ -478,7 +599,6 @@ def run_major_level(panel_df: pd.DataFrame, bridge_weights_df: pd.DataFrame, out
     era_validation.plot_signal_over_time(period_df, output_dir, level="cps_major")
 
     if os.path.exists(SECTOR_TRENDS_PATH):
-        wage_salary_trends_df = build_rollup_trends(rollup_to_majors(panel_df, bridge_weights_df, "wage_salary"))
         sector_trends_df = pd.read_csv(SECTOR_TRENDS_PATH, dtype={"soc_major": str})
         agreement_df = oews_major_agreement(wage_salary_trends_df, sector_trends_df)
         _write(agreement_df, MAJOR_OEWS_AGREEMENT_OUTPUT_PATH)

@@ -23,6 +23,7 @@ download-data:
 	node download_cps.js
 	uv run download_dws.py
 	uv run download_cps_history.py
+	uv run download_cps_unemployment.py
 
 run-pipeline:
 	uv run main.py

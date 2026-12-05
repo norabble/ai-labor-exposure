@@ -17,6 +17,8 @@ import forecast_composition
 from btos_adoption import AdoptionFit
 from cps_panel import seasonal_factors
 from forecast_composition import (
+    CPS_BREAK_PERIODS,
+    TREND_DECOMPOSITION_TERMS,
     ProjectionStep,
     add_sector_noise,
     align_sectors,
@@ -35,6 +37,7 @@ from forecast_composition import (
     oews_steps,
     project_shares,
     report_employment_column,
+    rolling_origin_pre_ai_backtest,
     sector_code,
     sector_employment_panel,
     sector_scores,
@@ -201,6 +204,35 @@ class TestStageTwo:
     def test_fit_coefficients_returns_none_when_rank_deficient(self):
         assert fit_coefficients(synthetic_period_slopes(ai_periods=0)) is None
 
+    def test_decompose_slopes_recovers_time_trend_and_ai_on_noiseless_data(self):
+        slopes_df = synthetic_period_slopes(structural=0.02, cycle=0.01, ai=0.08, noise=0.0)
+        slopes_df["slope"] = slopes_df["slope"] + 0.005 * (slopes_df["end_year"] - 2000)
+        decomposition_df = decompose_slopes(slopes_df, terms=TREND_DECOMPOSITION_TERMS)
+        coefficients = coefficients_from(decomposition_df)
+        assert coefficients["structural"] == pytest.approx(0.02, abs=1e-9)
+        assert coefficients["cycle"] == pytest.approx(0.01, abs=1e-9)
+        assert coefficients["trend"] == pytest.approx(0.005, abs=1e-9)
+        assert coefficients["ai"] == pytest.approx(0.08, abs=1e-9)
+
+    def test_hac_standard_errors_exceed_standard_errors_under_positive_autocorrelation(self):
+        slopes_df = synthetic_period_slopes(noise=0.0, ai_periods=4)
+        ar_errors = np.zeros(len(slopes_df))
+        innovations = np.random.default_rng(42).normal(0.0, 0.01, len(slopes_df))
+        for index in range(len(slopes_df)):
+            ar_errors[index] = (0.85 * ar_errors[index - 1] if index > 0 else 0.0) + innovations[index]
+        slopes_df["slope"] = slopes_df["slope"] + ar_errors
+        decomposition_df = decompose_slopes(slopes_df).set_index("term")
+        assert np.isfinite(decomposition_df["std_error_hac"]).all()
+        assert np.isfinite(decomposition_df["p_value_hac"]).all()
+        assert decomposition_df.loc["structural", "std_error_hac"] > decomposition_df.loc["structural", "std_error"]
+
+    def test_rolling_origin_pre_ai_backtest_favors_trend_on_trending_slopes(self):
+        slopes_df = synthetic_period_slopes(structural=0.01, cycle=0.01, ai=0.08, noise=0.005, seed=7)
+        slopes_df["slope"] = slopes_df["slope"] + 0.006 * (slopes_df["end_year"] - 2000)
+        backtest_df = rolling_origin_pre_ai_backtest(slopes_df, "oews").set_index("model")
+        assert backtest_df.loc["trend", "rmse"] < backtest_df.loc["flat", "rmse"]
+        assert backtest_df.loc["trend", "n_oos_periods"] > 5
+
 
 class TestEstimationEntryPoint:
     def test_estimate_instrument_writes_main_and_sensitivity_rows(self, scores):
@@ -215,9 +247,26 @@ class TestEstimationEntryPoint:
         estimate, decomposition_rows = estimate_instrument(
             "oews", panel_df, scores, {"2009_2010": "SOC 2010 revision level break"}, unemployment_change, adoption_fits
         )
-        assert set(decomposition_rows["specification"]) == {"main", "with_excluded_periods", "backcast_linear"}
+        assert set(decomposition_rows["specification"]) == {
+            "main",
+            "with_excluded_periods",
+            "with_time_trend",
+            "without_soc_43",
+            "backcast_linear",
+        }
         assert (decomposition_rows["instrument"] == "oews").all()
         assert "2009_2010" not in set(estimate.stage2_df["period"])
+
+        _, ws_decomposition_rows = estimate_instrument(
+            "cps",
+            panel_df,
+            scores,
+            {"2009_2010": "SOC 2010 revision level break"},
+            unemployment_change,
+            adoption_fits,
+            wage_salary_panel_df=panel_df * 0.9,
+        )
+        assert "wage_salary" in set(ws_decomposition_rows["specification"])
 
     def test_decompose_rejects_zero_standard_error(self):
         zero_error_df = synthetic_period_slopes()
@@ -524,9 +573,12 @@ class TestStartBasis:
 
 
 class TestCpsExcludedPeriods:
-    def test_excludes_a_partial_terminal_year_with_its_month_count(self):
+    def test_excludes_a_partial_terminal_year_alongside_cps_breaks(self):
         detailed_df = pd.DataFrame({"year": [2025, 2026, 2026], "months_observed": [11, 8, 8]})
-        assert cps_excluded_periods(detailed_df) == {"2025_2026": "partial year (2026 averages 8 months)"}
+        assert cps_excluded_periods(detailed_df) == {
+            **CPS_BREAK_PERIODS,
+            "2025_2026": "partial year (2026 averages 8 months)",
+        }
 
-    def test_excludes_nothing_when_the_terminal_year_is_complete(self):
-        assert cps_excluded_periods(pd.DataFrame({"year": [2025, 2026], "months_observed": [11, 12]})) == {}
+    def test_excludes_only_cps_breaks_when_the_terminal_year_is_complete(self):
+        assert cps_excluded_periods(pd.DataFrame({"year": [2025, 2026], "months_observed": [11, 12]})) == CPS_BREAK_PERIODS

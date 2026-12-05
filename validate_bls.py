@@ -50,8 +50,10 @@ from matplotlib.ticker import PercentFormatter
 
 from chart_manifest import save_figure
 from cps_panel import (
+    POST_BREAK_FIRST_MONTH,
     CpsComparisonWindows,
     build_growth_frame,
+    build_trailing_year_over_year_growth,
     build_year_over_year_growth,
     format_month,
     load_cps_panel,
@@ -59,6 +61,7 @@ from cps_panel import (
     resolve_comparison_windows,
     year_over_year_month_pairs,
 )
+from cps_unemployment_panel import load_unemployment_panel, plot_cps_unemployment_validation
 from plot_constants import DEMAND_PALETTE, SOC_MAJOR_GROUPS
 from synthesize_dynamic import (
     compute_dynamic_equilibrium,
@@ -528,6 +531,31 @@ def plot_model_signal_over_time(
             r_values = [r for _, r, _ in cps_results[score_col]]
             print(f"  {label:<38} {endpoint_text}  | spread {max(r_values) - min(r_values):.3f}")
 
+    # Post-break matched-month trailing YoY correlation at the latest CPS endpoint
+    trailing_cps_results: dict[str, tuple[str, float, float, int]] = {}
+    if has_cps_panel and cps_panel_df is not None:
+        latest_cps_month = cps_month_pairs[-1][1]
+        try:
+            trailing_growth_df = build_trailing_year_over_year_growth(
+                cps_panel_df, latest_cps_month, window_months=12, earliest_start_month=POST_BREAK_FIRST_MONTH
+            )
+            matched_count = int(trailing_growth_df["matched_month_count"].iloc[0])
+            print(f"  Post-Jan-2025 matched trailing YoY ({matched_count}m ending {format_month(latest_cps_month)}):")
+            for score_col, label, _, _ in score_configs:
+                sector_score_df = _sector_scores(score_col)
+                trailing_comparison_df = sector_score_df.merge(trailing_growth_df, on="soc_major").dropna()
+                if len(trailing_comparison_df) < 5:
+                    continue
+                trailing_fit = weighted_pearson(
+                    trailing_comparison_df["sector_score"],
+                    trailing_comparison_df["emp_growth_trailing_yoy"],
+                    trailing_comparison_df["prior_avg_employment"],
+                )
+                trailing_cps_results[score_col] = (latest_cps_month, trailing_fit.r, trailing_fit.p, matched_count)
+                print(f"    {label:<36} r={trailing_fit.r:+.3f} (p={trailing_fit.p:.3f})")
+        except ValueError:
+            pass
+
     sns.set_theme(style="whitegrid")
     if has_cps_panel:
         fig, (ax, cps_ax) = plt.subplots(
@@ -626,6 +654,19 @@ def plot_model_signal_over_time(
                 markeredgewidth=1.6,
                 zorder=3,
             )
+            if score_col in trailing_cps_results:
+                trailing_month, trailing_r, _, _ = trailing_cps_results[score_col]
+                cps_ax.plot(
+                    cps_x_by_month[trailing_month] + 0.14,
+                    trailing_r,
+                    linestyle="none",
+                    marker="D",
+                    markersize=6.5,
+                    markerfacecolor=color,
+                    markeredgecolor="white",
+                    markeredgewidth=0.9,
+                    zorder=4,
+                )
             for x_position, (_, r_value, p_value) in zip(entry_x, entries):
                 if p_value < 0.05:
                     cps_ax.annotate(
@@ -640,7 +681,7 @@ def plot_model_signal_over_time(
 
         cps_ax.set_xticks(list(cps_x_by_month.values()))
         cps_ax.set_xticklabels([pd.Period(month, freq="M").strftime("%b") for month in cps_months], fontsize=8)
-        cps_ax.set_xlim(-0.7, len(cps_months) - 0.3)
+        cps_ax.set_xlim(-0.7, len(cps_months) - 0.15)
         cps_ax.set_xlabel("CPS A-19 endpoint month", fontsize=9)
         cps_ax.set_title(
             f"CPS 2025→2026\n{len(cps_months)} overlapping 12-month windows",
@@ -650,9 +691,9 @@ def plot_model_signal_over_time(
         cps_ax.text(
             0.5,
             0.015,
-            "Different survey — not\ncalibrated to OEWS;\nhollow = not a time series",
+            "Different survey — not calibrated to OEWS;\nhollow = 1m YoY; filled ◆ = post-Jan-2025 trailing avg",
             transform=cps_ax.transAxes,
-            fontsize=7,
+            fontsize=6.8,
             ha="center",
             va="bottom",
             color="dimgrey",
@@ -1016,6 +1057,7 @@ def _plot_cps_model_vs_actual(
     score_col: str = "occupation_exposure",
     xlabel: str = "Employment-Weighted Mean Rebound-Adjusted Exposure Score",
     output_filename: str = "cps_rebound_model_vs_actual.png",
+    trailing_growth_df: pd.DataFrame | None = None,
 ) -> None:
     """
     Scatter of employment-weighted model score vs. CPS growth since the OEWS snapshot, major group level.
@@ -1068,6 +1110,20 @@ def _plot_cps_model_vs_actual(
         )
         year_over_year_correlation = (year_over_year_fit.r, year_over_year_fit.p)
 
+    trailing_correlation = None
+    trailing_fit = None
+    trailing_matched_months = 0
+    if trailing_growth_df is not None and not trailing_growth_df.empty:
+        trailing_merged_df = group_score_df.merge(trailing_growth_df, on="soc_major").dropna()
+        if len(trailing_merged_df) >= 5:
+            trailing_fit = weighted_pearson(
+                trailing_merged_df["group_score"],
+                trailing_merged_df["emp_growth_trailing_yoy"],
+                trailing_merged_df["prior_avg_employment"],
+            )
+            trailing_matched_months = int(trailing_merged_df["matched_month_count"].iloc[0])
+            trailing_correlation = (trailing_fit.r, trailing_fit.p)
+
     print(f"\n── CPS {output_filename} (Major Group Level, n={len(comparison_df)}) ──")
     print(
         f"Since OEWS ({cps_windows.since_anchor_label}): employment-weighted Pearson r = {cps_r:.3f}, p = {cps_p:.4f} "
@@ -1078,6 +1134,12 @@ def _plot_cps_model_vs_actual(
             f"Year-over-year ({cps_windows.year_over_year_label}): "
             f"employment-weighted Pearson r = {year_over_year_fit.r:.3f}, p = {year_over_year_fit.p:.4f} "
             f"(unweighted r = {year_over_year_fit.unweighted_r:.3f})"
+        )
+    if trailing_fit is not None:
+        print(
+            f"Matched trailing YoY ({trailing_matched_months}m post-Jan-2025): "
+            f"employment-weighted Pearson r = {trailing_fit.r:.3f}, p = {trailing_fit.p:.4f} "
+            f"(unweighted r = {trailing_fit.unweighted_r:.3f})"
         )
 
     dot_colors = [DEMAND_PALETTE.get(d, "grey") for d in comparison_df["group_dominant_demand"]]
@@ -1116,11 +1178,16 @@ def _plot_cps_model_vs_actual(
         if year_over_year_correlation is not None
         else ""
     )
+    trailing_note = (
+        f"  |  Trailing matched ({trailing_matched_months}m): r = {trailing_correlation[0]:.3f}, p = {trailing_correlation[1]:.3f}"
+        if trailing_correlation is not None
+        else ""
+    )
     ax_cps_scatter.set_title(
         f"Model vs. CPS Employment Growth Since OEWS — Major Group Level\n"
-        f"employment-weighted r = {cps_r:.3f}, p = {cps_p:.3f}, n = {len(comparison_df)} groups{year_over_year_note}\n"
+        f"employment-weighted r = {cps_r:.3f}, p = {cps_p:.3f}, n = {len(comparison_df)} groups{year_over_year_note}{trailing_note}\n"
         f"CPS monthly, not BLS OEWS",
-        fontsize=11,
+        fontsize=10.5,
     )
     fig.text(0.5, -0.01, cps_windows.window_caveat, ha="center", fontsize=7.5, color="dimgrey", wrap=True)
     ax_cps_scatter.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=1))
@@ -2310,6 +2377,17 @@ def main():
     cps_growth = _load_cps_growth()
     if cps_growth is not None:
         cps_growth_df, cps_windows = cps_growth
+        post_break_trailing_df = None
+        if signal_cps_panel_df is not None:
+            try:
+                post_break_trailing_df = build_trailing_year_over_year_growth(
+                    signal_cps_panel_df,
+                    cps_windows.latest_month,
+                    window_months=12,
+                    earliest_start_month=POST_BREAK_FIRST_MONTH,
+                )
+            except ValueError:
+                post_break_trailing_df = None
         _plot_cps_2026_direction(output_dir, cps_growth_df, cps_windows, group_rollup_df)
         _plot_cps_model_vs_actual(
             output_dir,
@@ -2320,6 +2398,7 @@ def main():
             score_col="occupation_exposure",
             xlabel="Employment-Weighted Mean Rebound-Adjusted Exposure Score",
             output_filename="cps_rebound_model_vs_actual.png",
+            trailing_growth_df=post_break_trailing_df,
         )
         _plot_cps_model_vs_actual(
             output_dir,
@@ -2330,7 +2409,20 @@ def main():
             score_col="net_employment_change",
             xlabel="Employment-Weighted Mean Net Employment Change (dynamic model)",
             output_filename="cps_dynamic_model_vs_actual.png",
+            trailing_growth_df=post_break_trailing_df,
         )
+        unemployment_panel_df = load_unemployment_panel()
+        if unemployment_panel_df is not None and signal_cps_panel_df is not None:
+            plot_cps_unemployment_validation(
+                output_dir,
+                unemployment_panel_df,
+                signal_cps_panel_df,
+                dynamic_validation_df,
+                group_rollup_df,
+                anthropic_exp_df=_anthropic_exp_df,
+            )
+        else:
+            print("  Skipping CPS unemployment rate chart — no unemployment panel available.")
     else:
         print("  Skipping CPS charts — no CPS panel available.")
         print(

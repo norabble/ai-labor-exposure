@@ -11,9 +11,9 @@ Two charts, same layout, different model scores:
 
 ## What these charts show
 
-Each dot is one SOC major occupation group (n = 22). The x-axis is the model's aggregated prediction for that group. The y-axis is actual employment growth from BLS CPS Table A-19 (monthly household survey, not BLS OEWS) over the **since-OEWS** window — currently May 2025 → Sep 2026, the stretch OEWS does not yet cover.
+Each dot is one SOC major occupation group (n = 22). The x-axis is the model's aggregated prediction for that group. The y-axis is actual employment growth from BLS CPS Table A-19 (monthly household survey, not BLS OEWS) over the **since-OEWS** window — currently May 2025 → Oct 2026, the stretch OEWS does not yet cover.
 
-The **year-over-year** window (currently Sep 2025 → Sep 2026) is reported in each chart's subtitle rather than plotted separately. It is the seasonally cleaner comparison, so a large gap between the two is a warning that the plotted correlation is picking up seasonality. Both windows are drawn as bars in [cps_2026_direction.md](cps_2026_direction.md).
+The **year-over-year** window (when the year-earlier month exists; currently unavailable for October 2026 because October 2025 was not collected during the federal shutdown) and the **post-break matched trailing YoY** (`9m` matched calendar months from January 2025 onward, currently `2025-01..2025-09` vs `2026-01..2026-09`) are reported in each chart's subtitle. Both windows are discussed alongside [cps_2026_direction.md](cps_2026_direction.md).
 
 ## How group scores are computed
 
@@ -27,18 +27,20 @@ Employment weights come from the most recent OEWS annual data (the latest `TOT_E
 
 ## Current results
 
-Data: CPS A-19 monthly panel through September 2026; model scores from the current pipeline run.
+Data: CPS A-19 monthly panel through October 2026; model scores from the current pipeline run.
 
 | Model | Window | r | p | n | Correct sign? |
 |-------|--------|--:|--:|--:|:-------------:|
-| Rebound-adjusted | Since OEWS (May 2025 → Sep 2026) | +0.141 | 0.530 | 22 | No |
-| Rebound-adjusted | Year-over-year (Sep 2025 → Sep 2026) | −0.068 | 0.764 | 22 | Yes (negative, expected negative) |
-| Dynamic net change | Since OEWS (May 2025 → Sep 2026) | +0.253 | 0.256 | 22 | Yes (positive, expected positive) |
-| Dynamic net change | Year-over-year (Sep 2025 → Sep 2026) | +0.362 | 0.098 | 22 | Yes (positive, expected positive) |
+| Rebound-adjusted | Since OEWS (May 2025 → Oct 2026) | +0.116 | 0.606 | 22 | No |
+| Rebound-adjusted | Year-over-year (Sep 2025 → Sep 2026, latest available YoY month) | −0.068 | 0.764 | 22 | Yes (negative, expected negative) |
+| Rebound-adjusted | Post-break trailing YoY (9m matched, Jan–Sep 2025 → Jan–Sep 2026) | +0.129 | 0.566 | 22 | No |
+| Dynamic net change | Since OEWS (May 2025 → Oct 2026) | +0.261 | 0.240 | 22 | Yes (positive, expected positive) |
+| Dynamic net change | Year-over-year (Sep 2025 → Sep 2026, latest available YoY month) | +0.362 | 0.098 | 22 | Yes (positive, expected positive) |
+| Dynamic net change | Post-break trailing YoY (9m matched, Jan–Sep 2025 → Jan–Sep 2026) | +0.136 | 0.547 | 22 | Yes (positive, expected positive) |
 
-Measured 2026-12-01 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; each group weighted by its CPS employment at the window's start month; `p` is the two-sided test on the weighted r). Unweighted, the four rows read +0.124, +0.038, +0.193 and +0.190. The two windows share one end month (Sep 2026) and a year of employment change, so the two rows per model are not independent measurements.
+Measured 2026-12-02 from the validate stage's console output (`CPS cps_rebound_model_vs_actual.png`, `CPS cps_dynamic_model_vs_actual.png`; n = 22 major groups; each group weighted by its CPS employment at the window's start month; `p` is the two-sided test on the weighted r). Unweighted, the Since-OEWS (`May 2025 → Oct 2026`) rows read +0.114 (rebound) and +0.305 (dynamic), the `Sep 2025 → Sep 2026` single-month YoY rows read +0.038 and +0.190, and the post-Jan-2025 matched trailing YoY rows read +0.210 (rebound) and +0.208 (dynamic). Single-month `Oct 2025 → Oct 2026` YoY is omitted because October 2025 was not collected during the federal shutdown and is never interpolated, so `2026-10` leaves the 9-month post-break matched trailing YoY unchanged (`2025-01..2025-09` vs `2026-01..2026-09`).
 
-**No result is conventionally significant** (0 of 4; smallest p = 0.098, against a threshold of |r| ≈ 0.42 at n = 22). The dynamic model's r is +0.253 since OEWS and +0.362 year-over-year, both the correct sign and neither significant. These data do not distinguish a weak positive relationship from none.
+**No result is conventionally significant** (0 of 6; smallest p = 0.098, against a threshold of |r| ≈ 0.42 at n = 22). The dynamic model's r is +0.261 since OEWS (`May 2025 → Oct 2026`), +0.362 on the latest single-month year-over-year pair (`Sep 2025 → Sep 2026`), and +0.136 on the post-break matched trailing YoY — all the correct sign and none significant. These data do not distinguish a weak positive relationship from none.
 
 This is a material change from the previous model version. Before Adversarial share was counted as absorption capacity (it was scored as pure displacement, contradicting the framework's definition of Adversarial as a carve-out from Unbounded — see `framework.md` § Redistribution rule), this row read r = +0.482 (p = 0.023) and was cited as a cross-survey replication of the OEWS sector result. The change improved the OEWS fit at the time (composite r +0.528 → +0.542, unweighted; measured on major-group totals and weighted by employment the composite now reads +0.715) and removed the CPS one. The sectors that move most under the change — Legal, Sales and Related, Protective Service, Management — are the Adversarial-heavy ones, and their 2025→2026 CPS growth does not line up with their improved scores the way their 2022→2025 OEWS growth does. Which survey is closer to the truth for those sectors is not determinable from the data on hand; the CPS reading is one endpoint of a household survey at n = 22, and the earlier significant value moved by 0.1 on a two-month shift in endpoints, so neither the old result nor its loss should carry much weight. Treat the cross-survey replication as an open question rather than a settled one.
 

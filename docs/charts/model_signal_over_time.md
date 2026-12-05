@@ -151,19 +151,19 @@ their twelve months), and all five measure *nearly the same 12-month
 measurements of one period, not five independent tests. The points are drawn
 hollow and deliberately **unconnected**: their vertical spread is endpoint
 sensitivity, not a trend. Reading the five as a rising or falling sequence is the
-specific misreading this layout exists to prevent.
+specific misreading this layout exists to prevent. Overlaid filled diamond markers (`D`) at the latest month (`2026-09`) show the **post-Jan-2025 matched-month trailing YoY** (`build_trailing_year_over_year_growth`), which averages `2026-01..2026-09` over matched baseline months `2025-01..2025-09` (`9` months, skipping missing `2025-10`) so neither side crosses the January 2025 population-control break while smoothing single-month endpoint noise.
 
 ### What the panel currently shows
 
-Measured 2026-12-01 from the validate stage's console output (`CPS year-over-year signal`; n = 22 sectors per endpoint, each weighted by its CPS employment at the window's start month; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
+Measured 2026-12-01 / 2026-12-02 from the validate stage's console output (`CPS year-over-year signal` and `Post-break trailing YoY`; n = 22 sectors per endpoint, each weighted by its CPS employment at the window's start month; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
 
-| Model | May | Jun | Jul | Aug | Sep | Spread |
-|-------|----:|----:|----:|----:|----:|-------:|
-| Rebound-adjusted (−r = correct) | +0.258 (0.246) | +0.030 (0.893) | +0.026 (0.908) | +0.004 (0.986) | −0.068 (0.764) | 0.326 |
-| Dynamic net change (+r = correct) | −0.021 (0.927) | +0.188 (0.401) | +0.093 (0.682) | +0.236 (0.290) | +0.362 (0.098) | 0.383 |
-| Observed AI coverage (−r = correct) | +0.355 (0.105) | +0.097 (0.669) | −0.014 (0.949) | +0.064 (0.777) | +0.028 (0.902) | 0.369 |
+| Model | May | Jun | Jul | Aug | Sep | Spread | 9m matched trailing YoY (ending Sep 2026) |
+|-------|----:|----:|----:|----:|----:|-------:|-------------------------------------------:|
+| Rebound-adjusted (−r = correct) | +0.258 (0.246) | +0.030 (0.893) | +0.026 (0.908) | +0.004 (0.986) | −0.068 (0.764) | 0.326 | +0.129 (0.566) [unw +0.210] |
+| Dynamic net change (+r = correct) | −0.021 (0.927) | +0.188 (0.401) | +0.093 (0.682) | +0.236 (0.290) | +0.362 (0.098) | 0.383 | +0.136 (0.547) [unw +0.208] |
+| Observed AI coverage (−r = correct) | +0.355 (0.105) | +0.097 (0.669) | −0.014 (0.949) | +0.064 (0.777) | +0.028 (0.902) | 0.369 | +0.176 (0.435) |
 
-No model is significant at any endpoint month (smallest p = 0.098).
+No model is significant at any single endpoint month (smallest p = 0.098) or on the smoothed 9-month post-break trailing YoY average (`r = +0.129` to `+0.176`, smallest `p = 0.435`). The smoothed post-break average removes the `0.383` endpoint spread on the dynamic model (`−0.021` in May to `+0.362` in Sep) and lands at `+0.136` (`p = 0.547`).
 
 **The dynamic model does not reproduce on CPS.** Across the five endpoint months
 of the one 2025→2026 span, r ranges from −0.021 to +0.362 (the correct sign at

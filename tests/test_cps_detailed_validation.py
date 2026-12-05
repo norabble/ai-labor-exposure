@@ -12,6 +12,7 @@ from cps_detailed_validation import (
     MINIMUM_ROLLUP_MAJORS,
     build_rollup_trends,
     corrected_correlation,
+    detailed_multi_year_correlations,
     detailed_period_correlations,
     labeled_units,
     major_period_correlations,
@@ -20,6 +21,7 @@ from cps_detailed_validation import (
     oews_start_employment,
     published_ten_group_agreement,
     rollup_to_majors,
+    run_major_level,
     run_views,
 )
 from weighted_stats import weighted_pearson
@@ -105,11 +107,53 @@ class TestDetailedPeriodCorrelations:
         assert (period_df["n_units"] == 25).all()
 
     def test_seam_periods_are_flagged(self):
-        panel_df, unit_scores_df = synthetic_inputs(years=(2010, 2011, 2022))
+        panel_df, unit_scores_df = synthetic_inputs(years=(2010, 2011, 2022, 2024, 2025))
         period_df = detailed_period_correlations(
             unit_scores_df, build_detailed_trends(panel_df), panel_df, ["composition_net_change"], labeled_units(unit_scores_df)
         )
-        assert period_df.set_index("period")["is_seam"].to_dict() == {"2010_2011": True, "2011_2022": False}
+        assert period_df.set_index("period")["is_seam"].to_dict() == {
+            "2010_2011": True,
+            "2011_2022": False,
+            "2022_2024": False,
+            "2024_2025": True,
+        }
+
+
+class TestDetailedMultiYearCorrelations:
+    def test_computes_rolling_three_and_four_year_windows_across_universes(self):
+        years = tuple(range(2019, 2027))
+        all_employed_df, unit_scores_df = synthetic_inputs(years=years, unit_count=30, slope=0.05, variance=1.0)
+        wage_salary_df = all_employed_df.assign(universe="wage_salary", employed_thousands=all_employed_df["employed_thousands"] * 0.9)
+        panel_df = pd.concat([all_employed_df, wage_salary_df], ignore_index=True)
+
+        multi_year_df = detailed_multi_year_correlations(
+            unit_scores_df, panel_df, ["composition_net_change"], labeled_units(unit_scores_df)
+        )
+        expected_windows = {
+            "2019_2022",
+            "2020_2023",
+            "2021_2024",
+            "2022_2025",
+            "2023_2026",
+            "2019_2023",
+            "2020_2024",
+            "2021_2025",
+            "2022_2026",
+        }
+        assert set(multi_year_df["universe"]) == {"all_employed", "wage_salary"}
+        assert set(multi_year_df["window"]) == expected_windows
+        assert (multi_year_df["fit_r"] > 0.7).all()
+        assert (multi_year_df["reliability"] > 0.5).all()
+
+        by_window = multi_year_df[multi_year_df["universe"] == "wage_salary"].set_index("window")
+        assert bool(by_window.loc["2019_2022", "spans_covid"])
+        assert bool(by_window.loc["2019_2022", "spans_seam"])
+        assert by_window.loc["2019_2022", "era"] == "pre_ai"
+        assert by_window.loc["2019_2023", "era"] == "mixed"
+        assert not bool(by_window.loc["2022_2025", "spans_covid"])
+        assert bool(by_window.loc["2022_2025", "spans_seam"])  # spans 2024_2025
+        assert by_window.loc["2022_2025", "era"] == "ai"
+        assert by_window.loc["2022_2026", "horizon_years"] == 4
 
 
 class TestRunViews:
@@ -215,6 +259,58 @@ class TestMajorPeriodCorrelations:
         scored_df, trends_df = _major_inputs(slope=0.05)
         thin_scores_df = major_scores(scored_df.head(MINIMUM_ROLLUP_MAJORS - 1), "TOT_EMP_2025", ["composition_net_change"])
         assert major_period_correlations(thin_scores_df, trends_df, ["composition_net_change"]).empty
+
+    def test_run_major_level_writes_wage_salary_rollup(self, tmp_path, monkeypatch):
+        majors = [f"{code:02d}" for code in range(11, 55, 2)]
+        scored_df = pd.DataFrame(
+            {"OCC_CODE": [f"{major}-1011" for major in majors], "composition_net_change": np.linspace(0, 1, 22), "TOT_EMP_2025": 1000.0}
+        )
+        bridge_weights_df = pd.DataFrame(
+            {"occ1990dd": list(range(1, 23)), "soc_2018_code": [f"{major}-1011" for major in majors], "weight": 1.0}
+        )
+        panel_rows_list = []
+        for year in (2021, 2022, 2023):
+            for index, _ in enumerate(majors, start=1):
+                for universe, scale in (("all_employed", 1.0), ("wage_salary", 0.85)):
+                    panel_rows_list.append(
+                        {
+                            "year": year,
+                            "occ1990dd": index,
+                            "universe": universe,
+                            "employed_thousands": scale * (100.0 + index * (year - 2020)),
+                            "person_months": 100,
+                            "distinct_households": 40.0,
+                            "months_observed": 12,
+                            "sampling_variance": 1.0,
+                        }
+                    )
+        panel_df = pd.DataFrame(panel_rows_list)
+        published_path = tmp_path / "published_10.csv"
+        pd.DataFrame({"year": [2021, 2022, 2023], "cps_group": ["sales and related occupations"] * 3, "employed_thousands": 100.0}).to_csv(
+            published_path, index=False
+        )
+        wage_salary_out = tmp_path / "wage_salary_rollup.csv"
+        monkeypatch.setattr(cps_detailed_validation, "ROLLUP_TRENDS_OUTPUT_PATH", str(tmp_path / "rollup.csv"))
+        monkeypatch.setattr(cps_detailed_validation, "WAGE_SALARY_ROLLUP_TRENDS_OUTPUT_PATH", str(wage_salary_out))
+        monkeypatch.setattr(cps_detailed_validation, "MAJOR_ERA_OUTPUT_PATH", str(tmp_path / "major_era.csv"))
+        monkeypatch.setattr(cps_detailed_validation, "MAJOR_CYCLE_OUTPUT_PATH", str(tmp_path / "major_cycle.csv"))
+        monkeypatch.setattr(cps_detailed_validation, "PUBLISHED_AGREEMENT_OUTPUT_PATH", str(tmp_path / "pub_agree.csv"))
+        monkeypatch.setattr(cps_detailed_validation, "PUBLISHED_TEN_GROUP_PANEL_PATH", str(published_path))
+        monkeypatch.setattr(cps_detailed_validation, "SECTOR_TRENDS_PATH", str(tmp_path / "absent_oews.csv"))
+        monkeypatch.setattr(
+            cps_detailed_validation.era_validation,
+            "load_scored_occupations",
+            lambda: (scored_df, "TOT_EMP_2025", "unused", ["composition_net_change"]),
+        )
+        monkeypatch.setattr(cps_detailed_validation.era_validation, "unemployment_change_by_period", lambda periods: None)
+        monkeypatch.setattr(cps_detailed_validation.era_validation, "plot_signal_over_time", lambda *args, **kwargs: None)
+
+        run_major_level(panel_df, bridge_weights_df, str(tmp_path))
+        assert wage_salary_out.exists()
+        written_df = pd.read_csv(wage_salary_out)
+        assert len(written_df) == 22
+        assert "TOT_EMP_2022" in written_df.columns
+        assert "emp_growth_2022_2023" in written_df.columns
 
 
 class TestAgreementReports:

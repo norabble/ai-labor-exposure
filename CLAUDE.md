@@ -104,6 +104,7 @@ The workflow (`.github/workflows/release.yml`) downloads fresh O\*NET, Anthropic
 |------|--------------|-------------------------|
 | `classified_all_tasks.csv` | `make classify` (paid, ~19k LLM calls) | `cp data/output/classified_all_tasks.csv seeds/` |
 | `cps_a19_panel.csv` | every run (BLS API history + A-19 page cross-check) | merging the release's `release-artifacts/<tag>` PR; after a local run, `cp` by hand |
+| `cps_unemployment_panel.csv` | every run (`download_cps_unemployment.py` BLS API history) | same as above |
 | `dws_displacement_panel.csv` | every run (current DWS release only) | same as above. `python dws_panel.py` rebuilds history from raw archives for comparison only, never promoted |
 | `cps_occupation_panel.csv` | composition stage (inline BLS API fetch) | `cp` by hand — `release.yml` does not promote it yet |
 | `btos_ai_use.csv` | every run (census.gov `National.xlsx`, new wording only) | `cp data/output/btos_ai_use.csv seeds/` by hand — `release.yml` does not promote it |

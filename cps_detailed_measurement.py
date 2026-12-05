@@ -34,9 +34,14 @@ from cps_detailed_panel import SEED_PATH
 
 HEADLINE_UNIVERSE = "all_employed"
 RELIABILITY_CUTOFF = 0.20
-SEAM_PERIODS = ("1991_1992", "1993_1994", "2002_2003", "2010_2011", "2019_2020")
-# 2019_2020 is already excluded as COVID; the headline excludes the other four.
-HEADLINE_EXCLUDED_SEAM_PERIODS = ("1991_1992", "1993_1994", "2002_2003", "2010_2011")
+# Score-blind basis for 2024_2025: starting Jan 2025, BLS/Census switched CPS to the
+# 2022 Census industry classification (NAICS 2022, unrevised history affecting I&O
+# autocoding), introduced Vintage 2024 population controls, and began the 2025 sample
+# redesign; cross-occupation observed_growth_variance spiked to 0.0621 (~4x the
+# 43-period median, second only to 2002_2003 and >2x COVID).
+SEAM_PERIODS = ("1991_1992", "1993_1994", "2002_2003", "2010_2011", "2019_2020", "2024_2025")
+# 2019_2020 is already excluded as COVID; the headline excludes the other five.
+HEADLINE_EXCLUDED_SEAM_PERIODS = ("1991_1992", "1993_1994", "2002_2003", "2010_2011", "2024_2025")
 
 
 def load_detailed_panel(seed_path: str = SEED_PATH) -> pd.DataFrame | None:

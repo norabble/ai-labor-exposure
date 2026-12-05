@@ -11,13 +11,13 @@ BLS Current Population Survey (CPS) monthly occupational unemployment rates for 
 - **SOC `11`–`39`:** `LNU04034019`–`LNU04034033`
 - **SOC `41`–`53`:** `LNU04032220`, `LNU04032221`, `LNU04032223`, `LNU04032224`, `LNU04032225`, `LNU04032227`, `LNU04032228`
 
-The panel covers **81 months (`2020-01` → `2026-10`)** across all 22 SOC major groups (`2025-10` is absent because CPS was not collected during the federal shutdown and is never interpolated).
+The panel covers **82 months (`2020-01` → `2026-11`)** across all 22 SOC major groups (`2025-10` is absent because CPS was not collected during the federal shutdown and is never interpolated).
 
 ## Why add occupational unemployment rates alongside employment counts
 
 CPS Table A-19 employment headcounts jump every January when updated Census population controls are introduced without back-revision (notably the large January 2025 adjustment). Because an occupational unemployment rate is a ratio (`unemployed / experienced labor force`) within the same occupation group, proportional population-control level revisions largely cancel out between numerator and denominator. Comparing **matched-calendar-month 12-month trailing averages** (e.g., excluding `2025-10` cleanly from both numerator and denominator, leaving 11 matched months for `2025→2026`) also damps single-month household sampling noise while avoiding unadjusted seasonal swings.
 
-## Measured results (2026-12-02)
+## Measured results (2026-12-05)
 
 From `data/output/cps_unemployment_validation.csv` (`n = 22` SOC major groups per row; employment-weighted by mean CPS A-19 employment over each window's baseline period; `n = 22` two-sided α = 0.05 significance threshold is `|r| ≈ 0.42`):
 
@@ -32,22 +32,24 @@ From `data/output/cps_unemployment_validation.csv` (`n = 22` SOC major groups pe
 | `2024_to_2025` | `2024-12` → `2025-12` | 11 | Rebound exposure (`+`) | +0.206 | +0.163 | 0.358 |
 | `2024_to_2025` | `2024-12` → `2025-12` | 11 | Dynamic net change (`−`) | −0.156 | +0.033 | 0.489 |
 | `2024_to_2025` | `2024-12` → `2025-12` | 11 | Observed AI coverage (`+`) | +0.163 | +0.179 | 0.470 |
-| `latest_12m_yoy` | `2025-10` → `2026-10` | 11 | Rebound exposure (`+`) | +0.300 | +0.280 | 0.174 |
-| `latest_12m_yoy` | `2025-10` → `2026-10` | 11 | Dynamic net change (`−`) | +0.083 | +0.090 | 0.713 |
-| `latest_12m_yoy` | `2025-10` → `2026-10` | 11 | Observed AI coverage (`+`) | +0.416 | +0.404 | 0.054 |
-| `2022_to_latest` | `2022-12` → `2026-10` | 12 | Rebound exposure (`+`) | +0.113 | +0.115 | 0.617 |
-| `2022_to_latest` | `2022-12` → `2026-10` | 12 | Dynamic net change (`−`) | +0.145 | +0.093 | 0.520 |
-| `2022_to_latest` | `2022-12` → `2026-10` | 12 | Observed AI coverage (`+`) | +0.320 | +0.245 | 0.147 |
+| `latest_12m_yoy` | `2025-11` → `2026-11` | 11 | Rebound exposure (`+`) | +0.278 | +0.311 | 0.210 |
+| `latest_12m_yoy` | `2025-11` → `2026-11` | 11 | Dynamic net change (`−`) | +0.131 | +0.168 | 0.562 |
+| `latest_12m_yoy` | `2025-11` → `2026-11` | 11 | Observed AI coverage (`+`) | +0.364 | +0.382 | 0.096 |
+| `2022_to_latest` | `2022-12` → `2026-11` | 12 | Rebound exposure (`+`) | +0.100 | +0.165 | 0.657 |
+| `2022_to_latest` | `2022-12` → `2026-11` | 12 | Dynamic net change (`−`) | +0.183 | +0.161 | 0.416 |
+| `2022_to_latest` | `2022-12` → `2026-11` | 12 | Observed AI coverage (`+`) | +0.318 | +0.315 | 0.149 |
 
-### Latest 12-month movers (`latest_12m_yoy`, 11 matched months ending `2026-10`)
+### Latest 12-month movers (`latest_12m_yoy`, 11 matched months ending `2026-11`)
 
-- **Largest unemployment-rate increases (rising slack):** Healthcare support (`3.96% → 4.39%`, `+0.43 pp`), Construction and extraction (`5.45% → 5.87%`, `+0.42 pp`), Business and financial operations (`2.55% → 2.95%`, `+0.41 pp`), Computer and mathematical (`3.03% → 3.39%`, `+0.36 pp`), Farming, fishing, and forestry (`8.37% → 8.66%`, `+0.29 pp`), Arts, design, entertainment, sports, and media (`5.25% → 5.53%`, `+0.28 pp`).
-- **Largest unemployment-rate declines (tightening):** Food preparation and serving (`7.16% → 6.61%`, `−0.55 pp`), Production (`4.19% → 3.83%`, `−0.36 pp`), Transportation and material moving (`5.99% → 5.65%`, `−0.35 pp`), Community and social service (`2.24% → 1.89%`, `−0.35 pp`).
+Trailing December 2025–November 2026 against December 2024–November 2025, October dropped from both.
 
-In the most recent 12-month window (`latest_12m_yoy`), white-collar high-exposure groups such as Business and financial operations (`+0.41 pp`) and Computer and mathematical (`+0.36 pp`) experienced rising unemployment while lower-exposure service and blue-collar groups tightened, yielding `r = +0.416` (`p = 0.054`) against observed AI coverage — borderline at `n = 22` and not yet statistically significant at α = 0.05, while dynamic net change stays near zero (`r = +0.083`, `p = 0.713`).
+- **Largest unemployment-rate increases (rising slack):** Arts, design, entertainment, sports, and media (`5.28% → 5.61%`, `+0.33 pp`), Construction and extraction (`5.44% → 5.75%`, `+0.32 pp`), Business and financial operations (`2.65% → 2.90%`, `+0.25 pp`), Education, training, and library (`2.97% → 3.16%`, `+0.19 pp`), Management (`2.05% → 2.25%`, `+0.19 pp`), Computer and mathematical (`3.16% → 3.29%`, `+0.13 pp`).
+- **Largest unemployment-rate declines (tightening):** Farming, fishing, and forestry (`9.22% → 7.75%`, `−1.46 pp`), Food preparation and serving (`7.09% → 6.65%`, `−0.44 pp`), Transportation and material moving (`5.99% → 5.63%`, `−0.36 pp`), Production (`4.17% → 3.84%`, `−0.34 pp`).
+
+In the latest window (`latest_12m_yoy`), unemployment-rate changes correlate `r = +0.364` (`p = 0.096`) with observed AI coverage — suggestive at most at `n = 22`. The largest increases were Arts, design, entertainment, sports, and media (`+0.33 pp`) and Construction and extraction (`+0.32 pp`), followed by Business and financial operations (`+0.25 pp`). The window ending October 2026 read `+0.416` (`p = 0.054`); the two windows share 10 of 11 matched months, so the difference is endpoint movement, not a trend. Dynamic net change stays near zero and the wrong sign (`r = +0.131`, `p = 0.562`).
 
 ## Honest limitations
 
 - **Experienced workers only:** Occupational unemployment rates in BLS CPS Table A-30 / `LNU040` series cover experienced unemployed persons (those who worked within the last 5 years) classified by last job held, excluding new entrants with no prior occupation.
-- **Borderline small-sample power (`n = 22`):** With 22 SOC major groups, a `p = 0.054` correlation (`r = +0.416`) is suggestive rather than confirmatory, and reflects aggregate group-level slack rather than within-group task reallocation.
+- **Borderline small-sample power (`n = 22`):** With 22 SOC major groups, a `p = 0.096` correlation (`r = +0.364`) is suggestive at most, and reflects aggregate group-level slack rather than within-group task reallocation.
 - **Matched 11-month average where `2025-10` is missing:** `2024_to_2025` and `latest_12m_yoy` drop October from both halves of the comparison so calendar seasonality remains balanced without interpolating the federal shutdown gap.

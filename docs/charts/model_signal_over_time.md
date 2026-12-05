@@ -102,7 +102,7 @@ reading: −0.324 to −0.556 from 2010→11 to 2018→19, against −0.495 to �
 the AI era (2018→19 crosses the SOC 2018 level break, where Office and
 Administrative Support drops from 21.8M to 19.5M). It is the clerical-displacement term, visible before and after
 generative AI, and it rests on Office and Administrative Support. The CPS panel
-puts the same model at the *opposite* sign at four of five 2025→2026 endpoints
+puts the same model at the *opposite* sign at four of six 2025→2026 endpoints
 (see [The CPS panel](#the-cps-panel-2025-2026)), though the CPS values are not
 significant, so they do not overturn the OEWS result.
 
@@ -143,32 +143,36 @@ deliberate.** Three things make a spliced series misleading:
 **The panel's x-axis is the endpoint month, not time.** Each endpoint pairs a
 CPS month with the same month a year earlier, and only pairs whose year-earlier
 month is at or after May 2025 (OEWS's last reference month) are kept, so the
-endpoints are May, Jun, Jul, Aug and Sep 2026. April 2026 is dropped: its window
+endpoints are May, Jun, Jul, Aug, Sep and Nov 2026 (October 2026 has no
+year-earlier month, since October 2025 was not collected). April 2026 is dropped: its window
 starts in April 2025, a month before OEWS's handoff, so it overlaps a period OEWS
-already covers. The five windows overlap one another (adjacent windows share eleven of
-their twelve months), and all five measure *nearly the same 12-month
-2025→2026 span* from endpoints up to four months apart, so they are repeated
-measurements of one period, not five independent tests. The points are drawn
+already covers. The six windows overlap one another (adjacent windows share most of
+their twelve months), and all six measure *nearly the same 12-month
+2025→2026 span* from endpoints up to six months apart, so they are repeated
+measurements of one period, not six independent tests. The points are drawn
 hollow and deliberately **unconnected**: their vertical spread is endpoint
-sensitivity, not a trend. Reading the five as a rising or falling sequence is the
-specific misreading this layout exists to prevent. Overlaid filled diamond markers (`D`) at the latest month (`2026-09`) show the **post-Jan-2025 matched-month trailing YoY** (`build_trailing_year_over_year_growth`), which averages `2026-01..2026-09` over matched baseline months `2025-01..2025-09` (`9` months, skipping missing `2025-10`) so neither side crosses the January 2025 population-control break while smoothing single-month endpoint noise.
+sensitivity, not a trend. Reading the six as a rising or falling sequence is the
+specific misreading this layout exists to prevent. Overlaid filled diamond markers (`D`) at the latest month (`2026-11`) show the **post-Jan-2025 matched-month trailing YoY** (`build_trailing_year_over_year_growth`), which averages January–September and November 2026 over the same months of 2025 (`10` months, skipping missing `2025-10`) so neither side straddles the January 2025 population-control break while averaging over single-month endpoint noise. The comparison between the two sides still crosses the January 2026 population-control update, which A-19 does not back-revise, so part of the trailing change is a control artifact of unmeasured size.
 
 ### What the panel currently shows
 
-Measured 2026-12-01 / 2026-12-02 from the validate stage's console output (`CPS year-over-year signal` and `Post-break trailing YoY`; n = 22 sectors per endpoint, each weighted by its CPS employment at the window's start month; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
+Measured 2026-12-05 from the validate stage's console output (`CPS year-over-year signal` and `Post-break trailing YoY`; n = 22 sectors per endpoint, each weighted by its CPS employment at the window's start month; p in parentheses). The n = 22 significance threshold is |r| ≈ 0.42.
 
-| Model | May | Jun | Jul | Aug | Sep | Spread | 9m matched trailing YoY (ending Sep 2026) |
-|-------|----:|----:|----:|----:|----:|-------:|-------------------------------------------:|
-| Rebound-adjusted (−r = correct) | +0.258 (0.246) | +0.030 (0.893) | +0.026 (0.908) | +0.004 (0.986) | −0.068 (0.764) | 0.326 | +0.129 (0.566) [unw +0.210] |
-| Dynamic net change (+r = correct) | −0.021 (0.927) | +0.188 (0.401) | +0.093 (0.682) | +0.236 (0.290) | +0.362 (0.098) | 0.383 | +0.136 (0.547) [unw +0.208] |
-| Observed AI coverage (−r = correct) | +0.355 (0.105) | +0.097 (0.669) | −0.014 (0.949) | +0.064 (0.777) | +0.028 (0.902) | 0.369 | +0.176 (0.435) |
+| Model | May | Jun | Jul | Aug | Sep | Nov | Spread | 10m matched trailing YoY (ending Nov 2026) |
+|-------|----:|----:|----:|----:|----:|----:|-------:|-------------------------------------------:|
+| Rebound-adjusted (−r = correct) | +0.258 (0.246) | +0.030 (0.893) | +0.026 (0.908) | +0.004 (0.986) | −0.068 (0.764) | −0.359 (0.101) | 0.617 | +0.025 (0.913) [unw +0.142] |
+| Dynamic net change (+r = correct) | −0.021 (0.927) | +0.188 (0.401) | +0.093 (0.682) | +0.236 (0.290) | +0.362 (0.098) | +0.635 (0.002) | 0.655 | +0.271 (0.222) [unw +0.261] |
+| Observed AI coverage (−r = correct) | +0.355 (0.105) | +0.097 (0.669) | −0.014 (0.949) | +0.064 (0.777) | +0.028 (0.902) | −0.116 (0.609) | 0.470 | +0.124 (0.582) |
 
-No model is significant at any single endpoint month (smallest p = 0.098) or on the smoothed 9-month post-break trailing YoY average (`r = +0.129` to `+0.176`, smallest `p = 0.435`). The smoothed post-break average removes the `0.383` endpoint spread on the dynamic model (`−0.021` in May to `+0.362` in Sep) and lands at `+0.136` (`p = 0.547`).
+One cell is nominally significant: the dynamic model at the November 2026 endpoint (`r = +0.635`, `p = 0.002`; unweighted `+0.237`; the p does not adjust for the weights concentrating the result in a few large groups, and no leave-one-out range exists for it). No other model is significant at any single endpoint month (smallest other p = 0.098), and none is on the smoothed 10-month post-break trailing YoY average (`r = +0.025` to `+0.271`, smallest `p = 0.222`). The 10-month post-break average, which also contains November 2026, reads `+0.271` (`p = 0.222`) on the dynamic model, against the `0.655` spread across single-month endpoints (`−0.021` in May to `+0.635` in Nov); one trailing value cannot yet show how much of that spread it removes.
 
-**The dynamic model does not reproduce on CPS.** Across the five endpoint months
-of the one 2025→2026 span, r ranges from −0.021 to +0.362 (the correct sign at
-four of five), and none is significant at n = 22 (smallest p = 0.098). The range
-is endpoint sensitivity, not five tests. The CPS panel is a separate instrument
+**The dynamic model does not clearly reproduce on CPS.** Across the six endpoint months
+of the one 2025→2026 span, r ranges from −0.021 to +0.635 (the correct sign at
+five of six). Only the latest endpoint, November, is significant at n = 22, and it
+is the endpoint with the largest gap between its weighted and unweighted values;
+the smoothed matched trailing series is not significant. The range is endpoint
+sensitivity, not six tests, and one significant endpoint among six does not make
+a replication. The CPS panel is a separate instrument
 and is not compared in level with the OEWS line. This changed when Adversarial share was added to absorption
 capacity: the previous model version read +0.24, +0.37 and +0.48 (p = 0.023)
 here (endpoints of the same span; the one significant value is a single endpoint of it), and the Adversarial-heavy sectors whose scores rose — Legal, Sales,
@@ -176,18 +180,18 @@ Protective Service, Management — fit their 2022→2025 OEWS growth better but
 their 2025→2026 CPS growth worse. See `cps_model_vs_actual.md` for the
 discussion. The cross-survey replication is an open question.
 
-**The rebound-adjusted model disagrees with itself across surveys.** Its OEWS
+**The rebound-adjusted model does not reproduce on CPS.** Its OEWS
 AI-era values are negative, the correct sign (−0.522, p = 0.013, in 2023→24;
 −0.505, p = 0.017, in 2024→25; n = 22 sectors, occupation_exposure,
-major-group growth). Across the five CPS endpoint months r ranges from −0.068 to
-+0.258, the wrong sign at four of five, and none is significant (smallest
-p = 0.246), so this is a failure to reproduce rather than a contradiction — but it is a
+major-group growth). Across the six CPS endpoint months r ranges from −0.359 to
++0.258, the wrong sign at four of six, and none is significant (smallest
+p = 0.101), so this is a failure to reproduce rather than a contradiction — but it is a
 caution against treating the OEWS-era negative signal as established. Which of the
 three explanations above accounts for the flip is not determinable from the data
 on hand.
 
-**Observed AI coverage is wrong-signed at four of the five endpoint months** on
-employment (r from −0.014 to +0.355, none significant at n = 22; smallest
+**Observed AI coverage is wrong-signed at four of the six endpoint months** on
+employment (r from −0.116 to +0.355, none significant at n = 22; smallest
 p = 0.105),
 consistent with its weak employment showing throughout. (Its sector-level
 *wage* signal is a different matter — see

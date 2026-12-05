@@ -909,18 +909,18 @@ comparable in magnitude.
 
 Run through the same era comparison and cycle decomposition as the sector-level
 result above, `composition_net_change` on the CPS instrument is a null
-(measured 2026-12-01, each period's r weighted by CPS start-of-period group
-employment): the AI-era mean r (+0.274, n=4 periods) is not distinguishable
-from the pre-2022 mean (+0.535, n=37 periods; Welch p = 0.299), and the cycle
-decomposition's `ai_era` term is negative and non-significant (−0.316,
-p = 0.268, n=41 periods, R² = 0.033). Unweighted these read +0.247, +0.425,
-p = 0.430 and R² = 0.025. Under
+(measured 2026-12-05, each period's r weighted by CPS start-of-period group
+employment): the AI-era mean r (+0.298, n=4 periods) is not distinguishable
+from the pre-2022 mean (+0.535, n=37 periods; Welch p = 0.350), and the cycle
+decomposition's `ai_era` term is negative and non-significant (−0.289,
+p = 0.310, n=41 periods, R² = 0.028). Unweighted these read +0.259, +0.425,
+p = 0.451 and R² = 0.023. Under
 this project's anachronism rule — 2025 O\*NET labels are strong evidence when
 they still produce a positive result, but uninformative rather than
 disconfirming when they do not — this null says nothing against the taxonomy.
 One divergence is worth flagging rather than burying: the business-cycle term
 is significant at sector level (+0.136, p = 0.0018) and essentially zero at CPS
-level (−0.001, p = 0.993). The fit-strength r behind it is computed at n = 22 at
+level (−0.002, p = 0.986). The fit-strength r behind it is computed at n = 22 at
 sector level and n = 10 at CPS level, so the sizes are not comparable, and the
 noisier n = 10 r is itself a candidate explanation alongside ten-group
 aggregation, genuinely different pre-1999 cyclical behaviour, and instrument
@@ -1311,7 +1311,7 @@ The sector-level evidence above is a correlation. A correlation says the score a
 
 Each instrument is estimated on its own history and drives its own projection; the two are never spliced:
 - **OEWS:** sector totals 1999–2025, projected from May 2025.
-- **CPS:** estimated on the 22-sector rollup 1983–2025, projected from the CPS A-19 monthly panel (September 2026). A-19 is a different CPS product from the rollup. Their 2025 sector shares (the mean of the panel's eleven 2025 months, October absent, against the rollup's 2025 annual average) differ by 0.10 pp on average and by at most 0.37 pp (Computer and Mathematical), n = 22 sectors. Measured 2026-10-02 from `cps_a19_panel.csv` and `cps_major_rollup_trends.csv`. The CPS rollup's partial-year exclusion (the 2025→26 period, "2026 averages 8 months") comes from the IPUMS detailed panel, which holds eight 2026 months, not from A-19, which holds nine.
+- **CPS:** estimated on the 22-sector rollup 1983–2025, projected from the CPS A-19 monthly panel (November 2026). A-19 is a different CPS product from the rollup. Their 2025 sector shares (the mean of the panel's eleven 2025 months, October absent, against the rollup's 2025 annual average) differ by 0.10 pp on average and by at most 0.37 pp (Computer and Mathematical), n = 22 sectors. Measured 2026-12-05 from `cps_a19_panel.csv` and `cps_major_rollup_trends.csv`. The CPS rollup's partial-year exclusion (the 2025→26 period, "2026 averages 8 months") comes from the IPUMS detailed panel, which holds eight 2026 months, not from A-19, which holds eleven.
 
 ### Stage 2 result: same-sign AI terms once CPS breaks are excluded, with secular trend explaining most of OEWS's gap
 
@@ -1333,7 +1333,7 @@ Sensitivity of β_AI (same file):
 | OEWS | `without_soc_43` (drops Office/Admin) | +0.5601 | 0.20 | 0.046 | 0.738 |
 | OEWS | linear adoption backfill | +0.9505 | 0.0001 | < 0.0001 | 0.589 |
 | OEWS | Gompertz adoption backfill | +1.0252 | 0.0001 | < 0.0001 | 0.597 |
-| CPS | excluded periods included (n = 41, incl. `2002→03`, `2024→25`, `2025→26`) | −0.3636 | 0.12 | 0.0058 | 0.085 |
+| CPS | excluded periods included (n = 41, incl. `2002→03`, `2024→25`, `2025→26`) | −0.3642 | 0.12 | 0.0056 | 0.085 |
 | CPS | `with_time_trend` (`trend = +0.0014/yr`, HAC p = 0.041) | −0.1048 | 0.88 | 0.74 | 0.107 |
 | CPS | `without_soc_43` (drops Office/Admin) | −0.4101 | 0.80 | 0.37 | 0.073 |
 | CPS | `wage_salary` universe (n = 38) | +0.5561 | 0.38 | 0.14 | 0.042 |
@@ -1352,7 +1352,7 @@ What follows from these numbers:
 
 - **The structural term is positive and significant on both instruments.** In ordinary years, sectors the model scores as absorbing labor gain share. This agrees with the composition model's non-cyclical baseline.
 - **The cycle term is significant on neither instrument** in `main`, though it becomes positive and significant on OEWS once the time trend or SOC-43 exclusion is accounted for (`with_time_trend` `β_cycle = +0.0249`, `p = 0.0019`, HAC `p = 0.0005`).
-- **Excluding the `2024→25` CPS break resolves the apparent opposite-sign puzzle.** Reinstating `2024→25` pulls CPS `β_AI` negative (`−0.3636`), whereas excluding it leaves CPS `β_AI` positive (`+0.3647` `all_employed`, `+0.5561` `wage_salary`) and statistically indistinguishable from zero.
+- **Excluding the `2024→25` CPS break resolves the apparent opposite-sign puzzle.** Reinstating `2024→25` pulls CPS `β_AI` negative (`−0.3642`), whereas excluding it leaves CPS `β_AI` positive (`+0.3647` `all_employed`, `+0.5561` `wage_salary`) and statistically indistinguishable from zero.
 - **Most of OEWS's `β_AI` reflects a pre-AI secular upward trend** (`+0.0057/yr`) already present from 2000 to 2022 (`R²` jumps from `0.604` to `0.860`, and pre-AI OOS RMSE falls 34%). Neither instrument can yet isolate a sharp AI-era acceleration cleanly on 2–3 years of data.
 
 ### Adoption driver
@@ -1376,28 +1376,28 @@ Both `main` projections run above the historical range of slopes they were estim
 
 ### Projected 2030 shifts
 
-Measured 2026-12-02 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
+Measured 2026-12-05 from `forecast_sector_paths.csv` and `forecast_sector_stability.csv`. Reference scenario: steady unemployment, logistic adoption. n = 22 sectors.
 - **Band:** the 5th–95th percentile over 2,000 bootstrap resamples of Stage 2 periods. Replicates that could not identify β_AI were skipped (95 OEWS, 257 CPS), which narrows the band.
 - **LOO:** the range across leave-one-period-out refits.
 
 | Sector | OEWS change (band; LOO) | CPS change, raw start (band; LOO) | CPS change, seasonally adjusted start |
 |---|---|---|---:|
-| Office and Administrative Support | −4.47 (−7.17, −3.78; −6.07 to −4.12) | −1.84 (−4.48, +0.41; −4.13 to −0.13) | −1.86 |
-| Healthcare Practitioners and Technical | +1.44 (+1.18, +2.70; +1.31 to +2.13) | +0.56 (−0.11, +1.55; +0.04 to +1.40) | +0.57 |
-| Management | +0.99 (+0.82, +1.74; +0.90 to +1.41) | +0.65 (−0.14, +1.69; +0.04 to +1.54) | +0.66 |
-| Sales and Related | −0.61 (−1.24, −0.49; −0.95 to −0.55) | −0.30 (−0.89, +0.06; −0.80 to −0.02) | −0.30 |
+| Office and Administrative Support | −4.47 (−7.17, −3.78; −6.07 to −4.12) | −1.78 (−4.34, +0.40; −4.00 to −0.11) | −1.79 |
+| Healthcare Practitioners and Technical | +1.44 (+1.18, +2.70; +1.31 to +2.13) | +0.55 (−0.11, +1.52; +0.03 to +1.37) | +0.56 |
+| Management | +0.99 (+0.82, +1.74; +0.90 to +1.41) | +0.64 (−0.14, +1.68; +0.04 to +1.53) | +0.64 |
+| Sales and Related | −0.61 (−1.24, −0.49; −0.95 to −0.55) | −0.31 (−0.89, +0.06; −0.80 to −0.02) | −0.31 |
 
-All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs October 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's October 2026 share by its October seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.020 pp (Office and Administrative Support, −1.843 raw against −1.863 adjusted) and the median is 0.003 pp. The 2030 share gap is larger, up to 0.184 pp (Production), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-12-02 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-10 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
+All values are percentage points. OEWS runs May 2025 → May 2030 and CPS runs November 2026 → December 2030. The CPS raw start is the primary result; the seasonally adjusted start divides each sector's November 2026 share by its November seasonal factor (`cps_seasonal_factors.csv`) and renormalises. Bands and LOO ranges are given for the raw start only. The comparison bounds the seasonal effect on the start level; it is not a robustness test, because only the start shares change and the slopes are fitted before either start exists, so similar projected changes follow by construction. Across the 22 sectors the largest absolute raw-versus-adjusted gap in projected change is 0.009 pp (Office and Administrative Support, −1.780 raw against −1.788 adjusted) and the median is 0.001 pp. The 2030 share gap is larger, up to 0.161 pp (Education, Training, and Library), because it carries the start-share adjustment through almost unchanged (see `docs/charts/forecast_cps_start_basis.md`). Measured 2026-12-05 from `forecast_sector_paths.csv` (`instrument == "cps"`, steady, logistic, `as_of` 2026-11 and 2030-12, both `start_basis` values, n = 22 sectors). Because the horizons, employment bases and sector mapping differ, **only the signs are comparable across instruments, not the magnitudes.**
 
 - **The bands describe one result, not 22.** Every sector's projection is the same slope path multiplied by its fixed score, then renormalised. On OEWS the band excludes zero for 20 of 22 sectors; the exceptions are Farming, Fishing, and Forestry (projected change +0.0003 pp) and Business and Financial Operations (+0.047 pp, band −0.039 to +0.051), whose scores sit near the employment-weighted mean. On CPS (raw start) it excludes zero for 0 of 22, honestly reflecting that CPS `β_AI` (`p = 0.58`) is not established.
-- **Leave-one-period-out keeps each sector's sign on OEWS for 21 of 22 sectors and on CPS for 22 of 22 sectors.** The OEWS exception is Farming, Fishing, and Forestry (range −0.0018 to +0.0006 pp, around a point estimate of +0.0003). On CPS, dropping any single period leaves Office and Administrative Support negative (−4.13 to −0.13 pp around −1.84 pp), because the positive structural baseline (`+0.079`) keeps the projected slope positive across LOO refits even when `β_AI` varies.
-- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −3.83 to −4.47 pp on OEWS and −1.61 to −1.84 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
+- **Leave-one-period-out keeps each sector's sign on OEWS for 21 of 22 sectors and on CPS for 22 of 22 sectors.** The OEWS exception is Farming, Fishing, and Forestry (range −0.0018 to +0.0006 pp, around a point estimate of +0.0003). On CPS, dropping any single period leaves Office and Administrative Support negative (−4.00 to −0.11 pp around −1.78 pp), because the positive structural baseline (`+0.079`) keeps the projected slope positive across LOO refits even when `β_AI` varies.
+- **Scenario choice moves sizes, not signs.** Across the six scenario combinations, Office and Administrative Support changes by −3.83 to −4.47 pp on OEWS and −1.55 to −1.78 pp on CPS (raw start). The recession scenario barely moves the 2030 end-point because its unemployment changes sum to zero over 2027–2029.
 
 Allocated to occupations (OEWS only, 770 occupations), the share of scored employment in Bounded-dominant occupations is 66.93%, 66.45% or 66.25% by May 2030 (linear, Gompertz, logistic), against 70.44% in May 2025. This happens because Bounded-dominant occupations are concentrated in sectors the OEWS projection shrinks. The allocation shows no movement of workers between occupations.
 
 **Reading.**
 - **Under OEWS's `main` estimate,** the projection lowers Office and Administrative Support's employment share by about 4.5 points by 2030, with total employment held fixed.
-- **Under CPS's `main` estimate,** it moves every sector in the **same direction** (lowering Office and Administrative Support by ~1.9 points), though the 90% bootstrap band crosses zero for all 22 sectors because `β_AI` rests on two clean AI-era years.
+- **Under CPS's `main` estimate,** it moves every sector in the **same direction** (lowering Office and Administrative Support by ~1.8 points), though the 90% bootstrap band crosses zero for all 22 sectors because `β_AI` rests on two clean AI-era years.
 
 Both outcomes remain conditional on `β_AI` being linear in BTOS adoption and extrapolated 3–4× beyond its estimation range, and OEWS's large `β_AI` shrinks sharply when its pre-AI secular trend (`+0.0057/yr`) is controlled for (`+1.058 → +0.282`).
 
@@ -1411,14 +1411,14 @@ Both outcomes remain conditional on `β_AI` being linear in BTOS adoption and ex
 
 ## Phase 2: Post-OEWS CPS Rationalization (2A + 2B)
 
-Because OEWS ends at May 2025 while monthly CPS A-19 continues into 2026 (spanning a January 2025 population-control break, the absent October 2025 shutdown month, and high single-month household sampling noise), Phase 2 adds three complementary diagnostics without splicing CPS levels onto OEWS:
+Because OEWS ends at May 2025 while monthly CPS A-19 continues into 2026 (spanning a January 2025 population-control break and the January 2026 update, the absent October 2025 shutdown month, and high single-month household sampling noise), Phase 2 adds three complementary diagnostics without splicing CPS levels onto OEWS:
 
-1. **Post-Jan-2025 matched-month trailing YoY (`cps_panel.build_trailing_year_over_year_growth`):** Restricts both the baseline (`2025-01..2025-09`) and current (`2026-01..2026-09`) windows to identical calendar months strictly after the January 2025 break (9 matched months ending `2026-09`, dropping missing `2025-10`). This removes single-month CPS endpoint sensitivity (`−0.021` to `+0.362` on the dynamic model across May–Sep 2026) and yields non-significant 9-month trailing correlations (`r = +0.129`, `p = 0.566` for rebound exposure; `r = +0.136`, `p = 0.547` for dynamic net change; `r = +0.176`, `p = 0.435` for observed AI coverage; overlaid as filled diamonds on `model_signal_over_time.png`).
+1. **Post-Jan-2025 matched-month trailing YoY (`cps_panel.build_trailing_year_over_year_growth`):** Restricts both the baseline (January–September and November 2025) and current (the same months of 2026) windows to identical calendar months strictly after the January 2025 break (10 matched months ending `2026-11`, dropping missing `2025-10`). This averages over single-month CPS endpoint noise (the dynamic model ranges from `−0.021` to `+0.635` across the May–Nov 2026 single-month endpoints, nominally significant only at November); only one value of the trailing series exists so far, so its stability across endpoints is not yet shown, and its two sides still straddle the January 2026 population-control update. It yields non-significant 10-month trailing correlations (`r = +0.025`, `p = 0.913` for rebound exposure; `r = +0.271`, `p = 0.222` for dynamic net change; `r = +0.124`, `p = 0.582` for observed AI coverage; overlaid as filled diamonds on `model_signal_over_time.png`).
 2. **LOO-calibrated OEWS-scale `2025→2026` nowcast (`cps_oews_nowcast.py`):** Evaluates leave-one-year-out out-of-sample predictions of OEWS sector-share growth across 11 overlapping historical years (`242` sector-periods, `cps_oews_nowcast_backtest.csv`):
    - `raw_cps`: `OOS r = +0.517`, `RMSE = 2.56 pp`, `MAE = 1.93 pp`
    - `cps_3y_ma`: `OOS r = +0.572`, `RMSE = 1.75 pp`, `MAE = 1.24 pp`
    - `oews_lag1`: `OOS r = +0.605`, `RMSE = 1.73 pp`, `MAE = 1.12 pp`
    - `blend_oews_lag1_raw_cps`: `OOS r = +0.672`, `RMSE = 1.49 pp`, `MAE = 1.02 pp` (full-history pooled weights: `0.566 × oews_lag1 + 0.279 × raw_cps + 0.0014`)
    - `blend_oews_lag1_cps_3y_ma`: `OOS r = +0.618`, `RMSE = 1.59 pp`, `MAE = 1.05 pp`
-   Applying the `blend_oews_lag1_raw_cps` calibration to `2024→2025` OEWS and post-break trailing YoY CPS growth (`cps_oews_nowcast_2026.csv`) yields a `2025→2026` OEWS-scale nowcast with `r = +0.704` (`p = 0.0003`) against the dynamic score and `r = −0.430` (`p = 0.0460`) against the rebound score. **Caveat:** Because `blend_oews_lag1_raw_cps` puts `0.566` weight on lagged OEWS (`oews_lag1`), it inherits OEWS's 3-year moving-average inertia and prior-period AI alignment; it is a variance-minimizing OEWS-scale nowcast rather than an independent `2025→2026` test of AI displacement.
-3. **CPS occupational unemployment rate validation (`cps_unemployment_panel.py`):** Uses monthly experienced-worker unemployment rates (`LNU04034019`–`033` and `LNU04032220`–`228`, `81` months `2020-01` → `2026-10`, `2025-10` absent) as a ratio-based indicator in which January population-control level revisions largely cancel out (`cps_unemployment_validation.csv`, `cps_unemployment_rate_changes.png`). Over the latest 11 matched months ending `2026-10` (`latest_12m_yoy`), trailing unemployment-rate changes correlate positively with observed AI coverage (`r = +0.416`, unweighted `+0.404`, `p = 0.054`) — borderline at `n = 22` — and weakly with rebound exposure (`r = +0.300`, `p = 0.174`) and dynamic net change (`r = +0.083`, `p = 0.713`). See `docs/charts/cps_unemployment_rate_changes.md` for all five windows and occupation-group movers.
+   Applying the `blend_oews_lag1_raw_cps` calibration to `2024→2025` OEWS and post-break trailing YoY CPS growth (`cps_oews_nowcast_2026.csv`) yields a `2025→2026` OEWS-scale nowcast with `r = +0.739` (`p = 0.0001`) against the dynamic score and `r = −0.457` (`p = 0.0324`) against the rebound score. **Caveat:** Because `blend_oews_lag1_raw_cps` puts `0.566` weight on lagged OEWS (`oews_lag1`), it inherits OEWS's 3-year moving-average inertia and prior-period AI alignment; it is a variance-minimizing OEWS-scale nowcast rather than an independent `2025→2026` test of AI displacement.
+3. **CPS occupational unemployment rate validation (`cps_unemployment_panel.py`):** Uses monthly experienced-worker unemployment rates (`LNU04034019`–`033` and `LNU04032220`–`228`, `82` months `2020-01` → `2026-11`, `2025-10` absent) as a ratio-based indicator in which January population-control level revisions largely cancel out (`cps_unemployment_validation.csv`, `cps_unemployment_rate_changes.png`). Over the latest 11 matched months ending `2026-11` (`latest_12m_yoy`), trailing unemployment-rate changes correlate positively with observed AI coverage (`r = +0.364`, unweighted `+0.382`, `p = 0.096`) — not significant at `n = 22`. Rebound exposure is non-significant (`r = +0.278`, `p = 0.210`, expected `+`) and dynamic net change is near zero and wrong-signed (`r = +0.131`, `p = 0.562`, expected `−`); both are nulls, not evidence against either model. That the January population-control revisions largely cancel in the ratio is expected, not measured. See `docs/charts/cps_unemployment_rate_changes.md` for all five windows and occupation-group movers.

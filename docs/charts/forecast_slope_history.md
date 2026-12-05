@@ -14,7 +14,7 @@ The left panel is estimated from OEWS sector totals (1999–2025). The right pan
 
 ## Reading
 
-Measured 2026-12-02 from `forecast_slope_decomposition.csv` (main specification, with Bartlett-kernel Newey-West HAC SEs at `max_lags = 2`) and `forecast_period_slopes.csv`, Stage 1 slopes weighted by start-year sector employment.
+Measured 2026-12-05 from `forecast_slope_decomposition.csv` (main specification, with Bartlett-kernel Newey-West HAC SEs at `max_lags = 2`) and `forecast_period_slopes.csv`, Stage 1 slopes weighted by start-year sector employment.
 
 | Instrument | β_structural | β_cycle | β_AI (std SE / p; HAC SE / p) | n | R² |
 |---|---|---|---|---:|---:|
@@ -25,7 +25,7 @@ The figures published before weighting (measured 2026-10-02, unweighted slopes) 
 
 **The instruments agree on the structural term — and now agree in sign on `β_AI` once CPS's `2002→03` and `2024→25` breaks are excluded.** Both structural terms are positive and significant, and neither has a significant cycle term.
 
-**Only OEWS shows a statistically significant AI increment, and a pre-AI secular trend accounts for most of it.** When `2024→25` (the Jan 2025 NAICS-2022 / Vintage-2024 control / sample redesign break) is reinstated (`with_excluded_periods`, n = 41), CPS `β_AI` flips to `−0.3636` (p = 0.12; `p_hac = 0.0058`). Excluding the two breaks leaves CPS `β_AI = +0.3647` (p = 0.58, HAC p = 0.27; `wage_salary` universe `+0.5561`, p = 0.38, HAC p = 0.14) — positive like OEWS, but identified on just two clean AI-era years (`2022→23`, `2023→24`). Meanwhile, adding a linear calendar-year trend (`with_time_trend`) to OEWS raises `R²` from `0.604` to `0.860` (`trend = +0.0057/yr`, p < 0.0001; HAC p = 0.0001), cuts pre-AI rolling-origin OOS RMSE from `0.0440` to `0.0289` (`forecast_stage2_oos_backtest.csv`), and reduces OEWS `β_AI` from `+1.0577` to `+0.2824` (p = 0.15; HAC p = 0.10). Dropping the 68%-leverage sector Office and Administrative Support (`without_soc_43`) also halves OEWS `β_AI` to `+0.5601` (p = 0.20; HAC p = 0.046).
+**Only OEWS shows a statistically significant AI increment, and a pre-AI secular trend accounts for most of it.** When `2024→25` (the Jan 2025 NAICS-2022 / Vintage-2024 control / sample redesign break) is reinstated (`with_excluded_periods`, n = 41), CPS `β_AI` flips to `−0.3642` (p = 0.12; `p_hac = 0.0056`). Excluding the two breaks leaves CPS `β_AI = +0.3647` (p = 0.58, HAC p = 0.27; `wage_salary` universe `+0.5561`, p = 0.38, HAC p = 0.14) — positive like OEWS, but identified on just two clean AI-era years (`2022→23`, `2023→24`). Meanwhile, adding a linear calendar-year trend (`with_time_trend`) to OEWS raises `R²` from `0.604` to `0.860` (`trend = +0.0057/yr`, p < 0.0001; HAC p = 0.0001), cuts pre-AI rolling-origin OOS RMSE from `0.0440` to `0.0289` (`forecast_stage2_oos_backtest.csv`), and reduces OEWS `β_AI` from `+1.0577` to `+0.2824` (p = 0.15; HAC p = 0.10). Dropping the 68%-leverage sector Office and Administrative Support (`without_soc_43`) also halves OEWS `β_AI` to `+0.5601` (p = 0.20; HAC p = 0.046).
 
 In the raw slopes:
 - **OEWS:** the AI-era periods are 0.165, 0.186 and 0.176, against a pre-2023 mean of 0.055 over 19 periods.

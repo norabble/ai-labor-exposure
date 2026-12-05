@@ -84,11 +84,11 @@ as a real employment shift.
 The underlying series is not seasonally adjusted, and `fetch_annual_means`
 averages whatever months BLS has published for a year — it does not require a
 full twelve. In the cache behind this chart, 2025 carries 11 months (October
-is unpublished) and 2026 carries 10 (January–October), so `emp_growth_2025_2026`
-— one of only four CPS AI-era periods — compares two unequal, seasonally
-unbalanced month sets: an NSA series has a within-year seasonal shape, so
-averaging 10 months of one year against 11 of another is not the same
-comparison as averaging matched months of both. (The composition forecast's CPS
+is unpublished) and 2026 carries 11 (January–November), so `emp_growth_2025_2026`
+— one of only four CPS AI-era periods — compares two seasonally unbalanced
+month sets: an NSA series has a within-year seasonal shape, so averaging
+January–November of one year against January–September, November and December
+of another is not the same comparison as averaging matched months of both. (The composition forecast's CPS
 rollup is a different panel, built from IPUMS, whose 2026 averages 8 months — see
 `docs/framework.md` § Composition Forecast.) The panel now carries a
 `months_observed` column recording how many months back each annual mean, so
@@ -96,17 +96,17 @@ this is visible rather than silent.
 
 The period is kept, not dropped: excluding it would discard one of only four
 CPS AI-era observations to correct a shift that changes neither sign nor
-significance. Measured 2026-12-01, weighted by CPS start-of-period group
-employment and recomputed on matched months (January–September of both 2025 and
-2026, the months both years carry; n = 10 groups), `emp_growth_2025_2026`'s
-Pearson r moves from **+0.468 (p = 0.173) to +0.434 (p = 0.210)** for
-`composition_net_change` and from **+0.102 (p = 0.778) to +0.197 (p = 0.585)**
-for `occupation_exposure` — all four r values are non-significant at n = 10
-(p ≥ 0.17, against |r| ≈ 0.63), and the shifts, which run in opposite
-directions, are within sampling noise at that n. The partial-year imbalance
+significance. Measured 2026-12-05, weighted by CPS start-of-period group
+employment and recomputed on matched months (January–September and November of
+both 2025 and 2026, the months both years carry; n = 10 groups),
+`emp_growth_2025_2026`'s Pearson r moves from **+0.545 (p = 0.104) to +0.533
+(p = 0.113)** for `composition_net_change` and from **+0.067 (p = 0.853) to
++0.078 (p = 0.830)** for `occupation_exposure` — all four r values are
+non-significant at n = 10 (p ≥ 0.10, against |r| ≈ 0.63), and the shifts, which
+run in opposite directions, are within sampling noise at that n. The partial-year imbalance
 does not change the period's sign or its non-significance; these data do not
 show which way it biases the size. (Unweighted, the matched-month
-recomputation reads +0.224 to +0.337 and +0.042 to +0.253 on the current data.)
+recomputation reads +0.270 to +0.341 and +0.016 to +0.087 on the current data.)
 
 ## The anachronism rule, and what the era result means under it
 
@@ -121,15 +121,15 @@ the taxonomy.
 Each period's r is weighted by CPS start-of-period group employment.
 
 **Era comparison** (`composition_model_era_comparison_cps.csv`,
-`composition_net_change`; measured 2026-12-01): pre-2022 mean r = +0.535 (n=37
-periods, 10 individually significant), AI-era mean r = +0.274 (n=4 periods, 1
-significant), difference −0.261, Welch p = 0.299 — not distinguishable from
-zero. Unweighted: +0.425, +0.247, Welch p = 0.430.
+`composition_net_change`; measured 2026-12-05): pre-2022 mean r = +0.535 (n=37
+periods, 10 individually significant), AI-era mean r = +0.298 (n=4 periods, 1
+significant), difference −0.237, Welch p = 0.350 — not distinguishable from
+zero. Unweighted: +0.425, +0.259, Welch p = 0.451.
 
 **Cycle decomposition** (`composition_cycle_decomposition_cps.csv`,
-`composition_net_change`, n=41 periods, R² = 0.033): intercept +0.5974
-(p < 0.0001), `unemployment_change` −0.0009 (p = 0.993), `ai_era` −0.3156
-(p = 0.268). Unweighted: +0.4603, +0.0300 (p = 0.691), −0.2096 (p = 0.354). The R² and the intercept are answering two different questions,
+`composition_net_change`, n=41 periods, R² = 0.028): intercept +0.5972
+(p < 0.0001), `unemployment_change` −0.0017 (p = 0.986), `ai_era` −0.2894
+(p = 0.310). Unweighted: +0.4603, +0.0298 (p = 0.693), −0.1994 (p = 0.377). The R² and the intercept are answering two different questions,
 not contradicting each other: the intercept asks whether mean period-level fit
 strength is above zero across the whole 1983–2026 span (it robustly is), while
 R² asks whether unemployment change and an AI-era indicator explain the
@@ -138,7 +138,7 @@ of aggregation and power).
 
 One divergence from the sector-level result is worth stating rather than
 burying: the business-cycle term is significant at sector level (+0.136,
-p = 0.0018, n=24 periods) and essentially zero at CPS level (−0.001, p = 0.993, n=41).
+p = 0.0018, n=24 periods) and essentially zero at CPS level (−0.002, p = 0.986, n=41).
 The fit-strength r behind each period is computed at n = 22 at sector level and
 n = 10 here, so the sizes are not comparable, and the noisier n = 10 r is itself
 a candidate explanation. Others include the ten-group aggregation washing out cyclical
@@ -165,16 +165,16 @@ majors drops exactly **two** CPS groups, leaving eight:
 
 | | pre-2022 mean r | AI-era mean r | difference | Welch p |
 |---|---:|---:|---:|---:|
-| Full sample (10 groups) | +0.535 | +0.274 | −0.261 | 0.299 |
-| Excluding least-stable (8 groups) | +0.544 | +0.410 | −0.134 | 0.650 |
+| Full sample (10 groups) | +0.535 | +0.298 | −0.237 | 0.350 |
+| Excluding least-stable (8 groups) | +0.544 | +0.427 | −0.116 | 0.687 |
 
 | Term | Full sample | Excluding least-stable |
 |---|---:|---:|
 | intercept | +0.597 (p < 0.0001) | +0.601 (p < 0.0001) |
-| `unemployment_change` | −0.001 | −0.039 |
-| `ai_era` | −0.316 | −0.160 |
+| `unemployment_change` | −0.002 | −0.039 |
+| `ai_era` | −0.289 | −0.139 |
 
-Weighted by CPS start-of-period group employment, measured 2026-12-01 with
+Weighted by CPS start-of-period group employment, measured 2026-12-05 with
 `composition_era_validation`'s own functions on `cps_group_trends.csv` with the
 two groups removed.
 

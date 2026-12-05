@@ -1517,28 +1517,28 @@ month,soc_major,occupation,employed_thousands,source_reference_month
 2025-09,49,"Installation, maintenance, and repair occupations",5264.0,2026-09
 2025-09,51,Production occupations,7425.0,2026-09
 2025-09,53,Transportation and material moving occupations,11910.0,2026-09
-2025-11,11,Management occupations,20858.0,2026-09
-2025-11,13,Business and financial operations occupations,10251.0,2026-09
-2025-11,15,Computer and mathematical occupations,6632.0,2026-09
-2025-11,17,Architecture and engineering occupations,3689.0,2026-09
-2025-11,19,"Life, physical, and social science occupations",1908.0,2026-09
-2025-11,21,Community and social service occupations,3095.0,2026-09
-2025-11,23,Legal occupations,1768.0,2026-09
-2025-11,25,"Education, training, and library occupations",10032.0,2026-09
-2025-11,27,"Arts, design, entertainment, sports, and media occupations",3568.0,2026-09
-2025-11,29,Healthcare practitioners and technical occupations,10288.0,2026-09
-2025-11,31,Healthcare support occupations,5561.0,2026-09
-2025-11,33,Protective service occupations,3379.0,2026-09
-2025-11,35,Food preparation and serving related occupations,8348.0,2026-09
-2025-11,37,Building and grounds cleaning and maintenance occupations,5521.0,2026-09
-2025-11,39,Personal care and service occupations,3989.0,2026-09
-2025-11,41,Sales and related occupations,13985.0,2026-09
-2025-11,43,Office and administrative support occupations,17102.0,2026-09
-2025-11,45,"Farming, fishing, and forestry occupations",825.0,2026-09
-2025-11,47,Construction and extraction occupations,8320.0,2026-09
-2025-11,49,"Installation, maintenance, and repair occupations",4912.0,2026-09
-2025-11,51,Production occupations,7967.0,2026-09
-2025-11,53,Transportation and material moving occupations,12068.0,2026-09
+2025-11,11,Management occupations,20858.0,2026-11
+2025-11,13,Business and financial operations occupations,10251.0,2026-11
+2025-11,15,Computer and mathematical occupations,6632.0,2026-11
+2025-11,17,Architecture and engineering occupations,3689.0,2026-11
+2025-11,19,"Life, physical, and social science occupations",1908.0,2026-11
+2025-11,21,Community and social service occupations,3095.0,2026-11
+2025-11,23,Legal occupations,1768.0,2026-11
+2025-11,25,"Education, training, and library occupations",10032.0,2026-11
+2025-11,27,"Arts, design, entertainment, sports, and media occupations",3568.0,2026-11
+2025-11,29,Healthcare practitioners and technical occupations,10288.0,2026-11
+2025-11,31,Healthcare support occupations,5561.0,2026-11
+2025-11,33,Protective service occupations,3379.0,2026-11
+2025-11,35,Food preparation and serving related occupations,8348.0,2026-11
+2025-11,37,Building and grounds cleaning and maintenance occupations,5521.0,2026-11
+2025-11,39,Personal care and service occupations,3989.0,2026-11
+2025-11,41,Sales and related occupations,13985.0,2026-11
+2025-11,43,Office and administrative support occupations,17102.0,2026-11
+2025-11,45,"Farming, fishing, and forestry occupations",825.0,2026-11
+2025-11,47,Construction and extraction occupations,8320.0,2026-11
+2025-11,49,"Installation, maintenance, and repair occupations",4912.0,2026-11
+2025-11,51,Production occupations,7967.0,2026-11
+2025-11,53,Transportation and material moving occupations,12068.0,2026-11
 2025-12,11,Management occupations,20814.0,2026-09
 2025-12,13,Business and financial operations occupations,10212.0,2026-09
 2025-12,15,Computer and mathematical occupations,6625.0,2026-09
@@ -1781,3 +1781,25 @@ month,soc_major,occupation,employed_thousands,source_reference_month
 2026-10,49,"Installation, maintenance, and repair occupations",4522.0,2026-10
 2026-10,51,Production occupations,8192.0,2026-10
 2026-10,53,Transportation and material moving occupations,12256.0,2026-10
+2026-11,11,Management occupations,22122.0,2026-11
+2026-11,13,Business and financial operations occupations,10180.0,2026-11
+2026-11,15,Computer and mathematical occupations,7130.0,2026-11
+2026-11,17,Architecture and engineering occupations,3906.0,2026-11
+2026-11,19,"Life, physical, and social science occupations",1926.0,2026-11
+2026-11,21,Community and social service occupations,2922.0,2026-11
+2026-11,23,Legal occupations,1798.0,2026-11
+2026-11,25,"Education, training, and library occupations",9846.0,2026-11
+2026-11,27,"Arts, design, entertainment, sports, and media occupations",3508.0,2026-11
+2026-11,29,Healthcare practitioners and technical occupations,11047.0,2026-11
+2026-11,31,Healthcare support occupations,5443.0,2026-11
+2026-11,33,Protective service occupations,3215.0,2026-11
+2026-11,35,Food preparation and serving related occupations,8208.0,2026-11
+2026-11,37,Building and grounds cleaning and maintenance occupations,5433.0,2026-11
+2026-11,39,Personal care and service occupations,3891.0,2026-11
+2026-11,41,Sales and related occupations,14011.0,2026-11
+2026-11,43,Office and administrative support occupations,15770.0,2026-11
+2026-11,45,"Farming, fishing, and forestry occupations",1043.0,2026-11
+2026-11,47,Construction and extraction occupations,7709.0,2026-11
+2026-11,49,"Installation, maintenance, and repair occupations",4805.0,2026-11
+2026-11,51,Production occupations,7941.0,2026-11
+2026-11,53,Transportation and material moving occupations,12141.0,2026-11

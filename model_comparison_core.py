@@ -338,8 +338,11 @@ def paired_comparisons(
     Differences are taken over the periods both have a value for, in chronological order,
     and bootstrapped with the same block indices. The Fisher-z metric differences the
     arctanh of the signed r; the oos_r2 metric differences the R-squared directly.
+    Macro candidates are left out: they use each period's realised macro data, so they
+    are shown in their own block and never compared head to head with the others.
     """
-    scored_df = period_scores_df[~period_scores_df["is_excluded"]]
+    is_macro = period_scores_df["candidate"].map(lambda candidate: candidate in CANDIDATES and CANDIDATES[candidate].kind == "macro")
+    scored_df = period_scores_df[~period_scores_df["is_excluded"] & ~is_macro]
     rows = []
     for level, level_df in scored_df.groupby("level", sort=False):
         for metric, column in (("fisher_z_signed_r", "signed_r"), ("oos_r2", "oos_r2")):

@@ -331,6 +331,22 @@ def test_paired_uses_common_periods_only():
     assert z_row["mean_difference"] == pytest.approx(np.arctanh(0.4) - np.arctanh(0.2))
 
 
+def test_paired_never_pits_a_macro_candidate_against_the_references():
+    register_kind("net_employment_change")
+    register_kind("a")
+    register_kind("macro_candidate", kind="macro")
+    period_scores_df = pd.concat(
+        [
+            summary_rows("net_employment_change", [0.1] * 8, [0.2] * 8),
+            summary_rows("a", [0.3] * 8, [0.4] * 8),
+            summary_rows("macro_candidate", [0.5] * 8, [0.6] * 8, kind="macro"),
+        ]
+    )
+    paired_df = core.paired_comparisons(period_scores_df)
+    assert "macro_candidate" not in set(paired_df["candidate"])
+    assert set(paired_df["candidate"]) == {"a"}
+
+
 def test_collinearity_is_symmetric_with_unit_diagonal_omitted():
     for name in ("a", "b", "c"):
         register_kind(name)

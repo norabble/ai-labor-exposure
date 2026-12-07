@@ -209,6 +209,49 @@ def test_missing_source_warns_and_omits(monkeypatch, tmp_path):
     assert soc_candidates_df.set_index("OCC_CODE").loc["43-9021", "computerisation_probability"] == pytest.approx(0.99)
 
 
+def test_dorn_path_holding_a_non_zip_body_warns_and_omits(tmp_path):
+    html_path = tmp_path / "occ1990dd_task_alm.zip"
+    html_path.write_text("<html><body>Service unavailable</body></html>")
+
+    with pytest.warns(UserWarning, match="occ1990dd_task_alm.zip"):
+        assert cm.load_dorn_tasks(str(html_path)) is None
+    with pytest.warns(UserWarning, match="occ1990dd_task_alm.zip"):
+        assert cm.load_dorn_offshorability(str(html_path)) is None
+
+
+def test_dorn_zip_without_its_stata_member_warns_and_omits(tmp_path):
+    zip_path = tmp_path / "occ1990dd_task_offshore.zip"
+    with zipfile.ZipFile(zip_path, "w") as archive:
+        archive.writestr("README.txt", "no Stata file here")
+
+    with pytest.warns(UserWarning, match="occ1990dd_task_offshore.zip"):
+        assert cm.load_dorn_offshorability(str(zip_path)) is None
+
+
+def test_dorn_zip_missing_an_expected_column_warns_and_omits(tmp_path):
+    renamed_df = pd.DataFrame({"occ1990dd": np.array([4, 7], dtype=np.int16), "offshore_index": np.array([0.5, 1.0], dtype=np.float32)})
+    zip_path = _write_dorn_zip(tmp_path / "occ1990dd_task_offshore.zip", "occ1990dd_task_offshore", renamed_df)
+
+    with pytest.warns(UserWarning, match="occ1990dd_task_offshore.zip"):
+        assert cm.load_dorn_offshorability(zip_path) is None
+
+
+def test_aioe_file_missing_the_expected_column_warns_and_omits(tmp_path):
+    aioe_path = tmp_path / "AIOE_DataAppendix.xlsx"
+    pd.DataFrame({"SOC Code": ["43-9021"], "Exposure Score": [1.0]}).to_excel(aioe_path, sheet_name=cm.FELTEN_AIOE_SHEET, index=False)
+
+    with pytest.warns(UserWarning, match="AIOE_DataAppendix.xlsx"):
+        assert cm.load_felten_aioe(str(aioe_path)) is None
+
+
+def test_aioe_path_holding_a_non_xlsx_body_warns_and_omits(tmp_path):
+    aioe_path = tmp_path / "AIOE_DataAppendix.xlsx"
+    aioe_path.write_text("<html><body>Not found</body></html>")
+
+    with pytest.warns(UserWarning, match="AIOE_DataAppendix.xlsx"):
+        assert cm.load_felten_aioe(str(aioe_path)) is None
+
+
 def test_every_candidate_column_is_registered_with_its_declared_sign():
     from model_comparison_core import CANDIDATES
 

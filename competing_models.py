@@ -93,6 +93,24 @@ def _source_missing(path: str, source: str) -> bool:
     return True
 
 
+SOURCE_PARSE_ERRORS = (zipfile.BadZipFile, StopIteration, KeyError, ValueError)
+
+
+def _parse_or_omit(parse_source, path: str, source: str) -> pd.DataFrame | None:
+    """Run a loader's parse; a file that is present but unreadable (an error page saved
+    under the right name, a zip without its Stata member, a renamed column) warns naming
+    the file and returns None, so its candidates are omitted rather than crashing the stage."""
+    try:
+        return parse_source(path)
+    except SOURCE_PARSE_ERRORS as parse_error:
+        warnings.warn(
+            f"{source}: {path} could not be read ({type(parse_error).__name__}: {parse_error}); its candidates are omitted",
+            UserWarning,
+            stacklevel=3,
+        )
+        return None
+
+
 def _read_dorn_stata(path: str, data_name: str) -> pd.DataFrame:
     """The one Stata file of a Dorn zip, skipping the macOS resource-fork copies."""
     with zipfile.ZipFile(path) as archive:
@@ -106,6 +124,10 @@ def load_dorn_tasks(path: str = DORN_TASKS_PATH) -> pd.DataFrame | None:
     """occ1990dd routine task intensity (Autor-Dorn definition) and abstract task content."""
     if _source_missing(path, "Autor-Dorn task content"):
         return None
+    return _parse_or_omit(_parse_dorn_tasks, path, "Autor-Dorn task content")
+
+
+def _parse_dorn_tasks(path: str) -> pd.DataFrame:
     task_df = _read_dorn_stata(path, "occ1990dd_task_alm")
     logged_tasks = {}
     bottom_coded_counts = {}
@@ -120,7 +142,7 @@ def load_dorn_tasks(path: str = DORN_TASKS_PATH) -> pd.DataFrame | None:
         warnings.warn(
             f"Autor-Dorn task values <= 0 bottom-coded to the task's smallest positive value before logging ({counts_text})",
             UserWarning,
-            stacklevel=2,
+            stacklevel=4,
         )
     return pd.DataFrame(
         {
@@ -135,6 +157,10 @@ def load_dorn_offshorability(path: str = DORN_OFFSHORABILITY_PATH) -> pd.DataFra
     """occ1990dd offshorability (Autor-Dorn 2013)."""
     if _source_missing(path, "Autor-Dorn offshorability"):
         return None
+    return _parse_or_omit(_parse_dorn_offshorability, path, "Autor-Dorn offshorability")
+
+
+def _parse_dorn_offshorability(path: str) -> pd.DataFrame:
     offshore_df = _read_dorn_stata(path, "occ1990dd_task_offshore")
     return pd.DataFrame({"occ1990dd": offshore_df["occ1990dd"], "offshorability": offshore_df["task_offshorability"].astype(float)})
 
@@ -217,9 +243,15 @@ def load_felten_aioe(path: str = FELTEN_AIOE_PATH) -> pd.DataFrame | None:
     """Felten-Raj-Seamans (2021) AI occupational exposure on SOC 2018 codes."""
     if _source_missing(path, "Felten-Raj-Seamans AIOE"):
         return None
-    appendix_df = pd.read_excel(path, sheet_name=FELTEN_AIOE_SHEET, dtype={"SOC Code": str})
-    published_df = pd.DataFrame({"OCC_CODE": appendix_df["SOC Code"], "ai_occupational_exposure": appendix_df["AIOE"].astype(float)})
+    published_df = _parse_or_omit(_parse_felten_aioe, path, "Felten-Raj-Seamans AIOE")
+    if published_df is None:
+        return None
     return _soc_2010_index_on_2018(published_df, "ai_occupational_exposure")
+
+
+def _parse_felten_aioe(path: str) -> pd.DataFrame:
+    appendix_df = pd.read_excel(path, sheet_name=FELTEN_AIOE_SHEET, dtype={"SOC Code": str})
+    return pd.DataFrame({"OCC_CODE": appendix_df["SOC Code"], "ai_occupational_exposure": appendix_df["AIOE"].astype(float)})
 
 
 def load_webb_exposure(path: str = WEBB_PATH) -> pd.DataFrame | None:

@@ -18,8 +18,9 @@ Outputs (all under data/raw/):
     and offshorability by occ1990dd, kept as published (zip of a Stata file)
   • AIOE_DataAppendix.xlsx              — Felten-Raj-Seamans (2021) AI occupational exposure
 
-The competing-model indices are optional: a failed fetch warns and continues, and the
-model comparison omits that index (see competing_models.py for citations).
+The competing-model indices are optional: a failed fetch, or a body that is not the zip
+archive each source is published as, warns and continues, and the model comparison omits
+that index (see competing_models.py for citations).
 
 Run via `make download-data`, which sequences this with the Puppeteer scripts.
 """
@@ -27,6 +28,7 @@ Run via `make download-data`, which sequences this with the Puppeteer scripts.
 import io
 import os
 import warnings
+import zipfile
 
 import pandas as pd
 import requests
@@ -143,6 +145,17 @@ def download_competing_models() -> list[str]:
             source_response.raise_for_status()
         except requests.RequestException as fetch_error:
             warnings.warn(f"Could not fetch {source_url} ({fetch_error}); the model comparison omits it", UserWarning, stacklevel=2)
+            continue
+        # Every competing-model source is a zip (the Dorn files, and the AIOE .xlsx, which is a zip
+        # container). A 200 carrying an HTML error page or a truncated body is not one; saving it
+        # would only defer the failure to the compare stage.
+        if not zipfile.is_zipfile(io.BytesIO(source_response.content)):
+            warnings.warn(
+                f"{source_url} returned {len(source_response.content)} bytes that are not a zip archive; "
+                "not saved, and the model comparison omits it",
+                UserWarning,
+                stacklevel=2,
+            )
             continue
         with open(output_path, "wb") as output_file:
             output_file.write(source_response.content)

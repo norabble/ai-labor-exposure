@@ -195,11 +195,12 @@ level.
 
 ## Placement
 
-New pipeline stage `compare_models` in `main.py`, after `forecast_composition`
-(it reads the outputs of `validate` and `composition`). New modules:
-`competing_models.py` (download-free loading + crosswalking of the external
-indices into the predictor table) and `model_comparison.py` (scoring, ranking,
-paired tests, charts). Downloads added to `download_data.py`.
+New pipeline stage `compare` in `main.py`, after `forecast` (it reads the
+outputs of `validate` and `composition`). New modules: `competing_models.py`
+(loading and crosswalking the external indices), `model_comparison_core.py`
+(level-agnostic scoring), `model_comparison_levels.py` (the four level panels and
+the reproduction gate) and `model_comparison.py` (the stage). Downloads added to
+`download_data.py`.
 
 ## Approaches considered
 

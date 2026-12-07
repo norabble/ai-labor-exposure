@@ -258,12 +258,12 @@
   - `data/output/model_comparison_collinearity_<level>.csv`
   - charts `model_comparison_ranking.png`, `model_comparison_period_r_oews_occupation.png`, `model_comparison_period_r_cps_detailed.png`
 
-- [ ] **Step 1: Write failing smoke test** `test_write_outputs_writes_every_file_with_declared_columns`.
+- [x] **Step 1: Write failing smoke test** `test_write_outputs_writes_every_file_with_declared_columns`.
 - [ ] **Step 2: Implement `run_stage`.** Order: build candidate tables → build the four panels → for each panel, `reproduction_mismatches` and **raise `ValueError` if any is non-empty** → add naive and cyclical benchmarks → score → summarise → write → plot. Print the `all`-era ranking per level to the console. Read the `dataviz` skill before drawing. Ranking chart: one panel per level, candidates on y ordered by `mean_oos_r2`, a dot with its 90% interval, and `mean_signed_r` as a second marker on a twin axis. Unranked candidates are drawn hollow; the macro block sits below a divider. Period chart: small multiples of signed r over time per family, with AI-era shading matching `plot_signal_over_time`.
-- [ ] **Step 3: Wire** `"compare"` into `main.py` `STAGES` after `"forecast"`, with label `"Model Comparison (share-change horse race)"`, and update the docstring and epilog. Add the stage to CLAUDE.md's Architecture list as item 7.
-- [ ] **Step 4: Run** `uv run main.py compare` — expect the four reproduction gates silent, the CSVs written, and three charts saved. Then run `uv run pytest -q` and `uv run check_charts.py` — expect PASS once the docs below exist.
-- [ ] **Step 5: Docs.** Add a `docs/outputs.md` row for every file above, and a `docs/charts/*.md` description for each chart. These describe the outputs, not results. Commit the chart images and the refreshed `chart_manifest.json`.
-- [ ] **Step 6: Commit** `"Add compare stage: share-change model comparison outputs and charts"`.
+- [x] **Step 3: Wire** `"compare"` into `main.py` `STAGES` after `"forecast"`, with label `"Model Comparison (share-change horse race)"`, and update the docstring and epilog. Add the stage to CLAUDE.md's Architecture list as item 7.
+- [x] **Step 4: Run** `uv run main.py compare` — expect the four reproduction gates silent, the CSVs written, and three charts saved. Then run `uv run pytest -q` and `uv run check_charts.py` — expect PASS once the docs below exist.
+- [x] **Step 5: Docs.** Add a `docs/outputs.md` row for every file above, and a `docs/charts/*.md` description for each chart. These describe the outputs, not results. Commit the chart images and the refreshed `chart_manifest.json`.
+- [x] **Step 6: Commit** `"Add compare stage: share-change model comparison outputs and charts"`.
 
 ### Task 7: Record results
 
@@ -297,3 +297,8 @@
 - Task 5: `abstract_task_content` is Autor–Dorn's raw `task_abstract` score, not its log.
 - Task 5: the brief puts occ1990dd-native candidates in both tables, which `model_comparison_levels.detailed_unit_scores` rejected as a name clash. It now drops the SOC copy of a column that is native at occ1990dd, so the detailed level uses the native value (test added in `tests/test_model_comparison_levels.py`). The registry entries live in `model_comparison_core.register_external_indices()` as the brief's file list says.
 - Task 5 Step 1 is unticked because Webb is missing. The Frey–Osborne extraction was verified in the implementer's scratch space. A permission-check outage blocked the implementer's writes under `seeds/`, so the controller read the extracted table and wrote `seeds/competing_models/frey_osborne_2017_appendix.csv` (the first four columns; titles dropped because of wrap glitches) into this task's commit. Step 5 ran with `.venv/bin/python` (not `uv run`, which cannot write its cache in the sandbox), with Frey–Osborne read from the scratch extraction.
+- Task 6: the smoke test is in a new `tests/test_model_comparison.py`, not `tests/test_model_comparison_core.py` (controller ruling R2), and `write_outputs(...)` plus a `predictors_frame(panel, candidates)` helper are defined in `model_comparison.py` for it.
+- Task 6 Step 2 is unticked because the ranking chart was changed: `mean_signed_r` is drawn in a second panel sharing the candidate axis, not on a twin axis, because the `dataviz` skill forbids dual-axis charts. Everything else in the step ran as written.
+- Task 6: the detailed level is withheld, with a warning, when gate G4 failed: `cps_detailed_validation.LAST_RUN_G4_PASSED` if that stage ran in this process, otherwise `g4_passed` on `data/output/occ1990dd_bridge_check.csv`; no verdict counts as a failure (controller ruling R3). A level whose builder returns None is skipped with a warning, and a sector period missing from `bls_sector_trends.csv` is warned about.
+- Task 6 Step 4 ran with `.venv/bin/python main.py compare` and `.venv/bin/python check_charts.py` (not `uv run`, which cannot write its cache in the sandbox). Only the three new charts and their manifest entries were copied into `docs/charts/images/`; other charts were not refreshed.
+- Task 6: the `docs/outputs.md` rows and chart docs point to `docs/framework.md` § Share-Change Model Comparison, which Task 7 adds.

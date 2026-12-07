@@ -181,6 +181,23 @@ def test_soc_candidate_reaches_occ1990dd_without_changing_labeled_share():
     assert np.isnan(with_candidates.loc[2, "native_index"])
 
 
+def test_occ1990dd_native_candidate_in_both_tables_uses_its_native_value():
+    bridge_weights_df = pd.DataFrame(
+        {"occ1990dd": [1, 1, 2], "soc_2018_code": ["11-1011", "11-1021", "11-1021"], "weight": [0.6, 0.4, 1.0]}
+    )
+    soc_scores_df = pd.DataFrame({"OCC_CODE": ["11-1011", "11-1021"], COMPOSITION: [0.1, 0.3]})
+    # the SOC copy of routine_task_intensity is what competing_models carries over the bridge
+    soc_candidates_df = pd.DataFrame({"OCC_CODE": ["11-1011", "11-1021"], "routine_task_intensity": [100.0, 200.0]})
+    occ1990dd_candidates_df = pd.DataFrame({"occ1990dd": [1, 2], "routine_task_intensity": [1.5, -0.5]})
+
+    unit_scores_df = levels.detailed_unit_scores(
+        bridge_weights_df, soc_scores_df, [COMPOSITION], soc_candidates_df, occ1990dd_candidates_df
+    ).set_index("occ1990dd")
+
+    assert list(unit_scores_df.columns).count("routine_task_intensity") == 1
+    assert unit_scores_df["routine_task_intensity"].tolist() == [1.5, -0.5]
+
+
 def _reproduction_panel():
     """Twelve periods 2010-2022, eight units, own score with known raw r per period."""
     rng = np.random.default_rng(4)

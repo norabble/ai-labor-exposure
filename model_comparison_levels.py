@@ -198,15 +198,16 @@ def detailed_unit_scores(
     SOC candidates are blended over the same bridge weights as the own scores, joined
     outer so a code the model reports lack still carries its candidate value.
     `labeled_share` depends on the composition score alone, so adding them leaves it unchanged.
+    A candidate published at occ1990dd also reaches the SOC table (carried there over the
+    bridge for the OEWS levels); here its native occ1990dd value is used and the SOC copy,
+    a round trip through the bridge, is dropped.
     """
+    native_columns = _candidate_columns(occ1990dd_candidates_df, "occ1990dd")
+    soc_candidates_df = soc_candidates_df.drop(columns=[column for column in native_columns if column in soc_candidates_df.columns])
     soc_scores_df, soc_candidate_columns = _with_soc_candidates(soc_scores_df, soc_candidates_df, how="outer")
     from occ1990dd_soc_bridge import score_units
 
     unit_scores_df = score_units(bridge_weights_df, "occ1990dd", soc_scores_df, own_columns + soc_candidate_columns)
-    native_columns = _candidate_columns(occ1990dd_candidates_df, "occ1990dd")
-    clashing = [column for column in native_columns if column in soc_candidate_columns]
-    if clashing:
-        raise ValueError(f"occ1990dd candidates reuse SOC candidate names: {clashing}")
     if native_columns:
         unit_scores_df = unit_scores_df.merge(occ1990dd_candidates_df, on="occ1990dd", how="left", validate="one_to_one")
     return unit_scores_df
@@ -292,10 +293,9 @@ def build_cps_detailed_panel(soc_candidates_df: pd.DataFrame, occ1990dd_candidat
     soc_scores_df, own_columns = load_soc_scores()
     bridge_weights_df = build_bridge_weights(load_anchor_employment())
     unit_scores_df = detailed_unit_scores(bridge_weights_df, soc_scores_df, own_columns, soc_candidates_df, occ1990dd_candidates_df)
+    candidate_columns = _candidate_columns(soc_candidates_df, "OCC_CODE") + _candidate_columns(occ1990dd_candidates_df, "occ1990dd")
     score_columns = [column for column in unit_scores_df.columns if column in own_columns] + [
-        column
-        for column in _candidate_columns(soc_candidates_df, "OCC_CODE") + _candidate_columns(occ1990dd_candidates_df, "occ1990dd")
-        if column in unit_scores_df.columns
+        column for column in dict.fromkeys(candidate_columns) if column in unit_scores_df.columns
     ]
     return assemble_cps_detailed_panel(unit_scores_df, panel_df, score_columns)
 

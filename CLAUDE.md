@@ -111,6 +111,7 @@ The workflow (`.github/workflows/release.yml`) downloads fresh O\*NET, Anthropic
 | `cps_detailed_occupation_panel.csv`, `cps_detailed_occ_crosstab.csv`, `cps_detailed_gates.csv` | local IPUMS build only, never CI (`cps_detailed_panel.py build`) | `python cps_detailed_panel.py promote` — refuses unless gates G1/G2/G5/G6 pass |
 | `dws_detailed_panel.csv`, `dws_detailed_gates.csv` | local IPUMS build only, never CI (`dws_detailed_panel.py build`) | `python dws_detailed_panel.py promote` — refuses unless gates G3/G6D pass |
 | `mlr_occupation_crosswalk.csv`, `oews_aggregate_codes.csv`, `occ1990dd_groups.csv`, `soc_crosswalks/`, `cps_soc_crosswalks/`, `occ1990dd_crosswalks/` | never — static published or hand-derived reference data | edited directly, deliberately |
+| `competing_models/frey_osborne_2017_appendix.csv` | never — Frey–Osborne (2017) appendix, extracted once from the published PDF (citation and checks in `docs/seeds.md`) | edited directly, deliberately |
 
 IPUMS terms prohibit redistributing microdata, so the IPUMS-built seeds hold aggregates only. `download_ipums_cps.py` needs `IPUMS_API_KEY`; `download_dws.py` needs `BLS_CONTACT_EMAIL` (BLS returns 403 without a contact email in the User-Agent). Both BLS fetchers warn and exit 0 under CI so the pipeline still renders from the seeds alone.
 

@@ -528,5 +528,26 @@ def register_own_scores() -> None:
         register(Candidate(name, labels[name], family, declared_sign, "static"))
 
 
+# External static indices loaded by competing_models: name -> (label, family, declared sign).
+EXTERNAL_INDEX_CANDIDATES = {
+    "routine_task_intensity": ("Routine task intensity (Autor-Dorn 2013)", "routine", -1),
+    "abstract_task_content": ("Abstract task content (Autor-Dorn 2013)", "routine", 1),
+    "offshorability": ("Offshorability (Autor-Dorn 2013)", "offshoring", -1),
+    "computerisation_probability": ("Probability of computerisation (Frey-Osborne 2017)", "automation", -1),
+    "software_exposure": ("Software exposure (Webb 2020)", "automation", -1),
+    "robot_exposure": ("Robot exposure (Webb 2020)", "automation", -1),
+    "ai_occupational_exposure": ("AI occupational exposure (Felten-Raj-Seamans 2021)", "ai", -1),
+    "gpt_exposure": ("GPT exposure (Eloundou et al. 2024)", "ai", -1),
+    "log_median_wage_2022": ("Log median annual wage, 2022", "skills", 1),
+}
+
+
+def register_external_indices() -> None:
+    """Register the published task, automation, AI and wage indices as static candidates."""
+    for name, (label, family, declared_sign) in EXTERNAL_INDEX_CANDIDATES.items():
+        register(Candidate(name, label, family, declared_sign, "static"))
+
+
 register_benchmarks()
 register_own_scores()
+register_external_indices()

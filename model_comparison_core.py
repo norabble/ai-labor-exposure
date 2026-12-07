@@ -18,7 +18,8 @@ Inputs: a `LevelPanel` built by a level builder, and the registered `CANDIDATES`
 Outputs: a DataFrame with `PERIOD_SCORE_COLUMNS`. No file I/O happens here.
 """
 
-from dataclasses import dataclass
+import warnings
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -27,6 +28,9 @@ from composition_era_validation import COVID_PERIODS, is_ai_era
 from weighted_stats import weighted_mean, weighted_pearson
 
 MINIMUM_TRAINING_PERIODS = 5
+TRAILING_TREND_WINDOW = 5
+TRAILING_TREND_MINIMUM_PERIODS = 3
+CONSTANT_SHARE = "constant_share"
 
 PERIOD_SCORE_COLUMNS = [
     "level",
@@ -117,7 +121,8 @@ def period_pairs(panel: LevelPanel, period: str, candidate: str) -> pd.DataFrame
     if len(unit_df) < panel.minimum_units:
         return None
     weights = unit_df["start_employment"]
-    if unit_df["score"].nunique() < 2 or unit_df["growth"].nunique() < 2:
+    is_constant_benchmark = candidate == CONSTANT_SHARE
+    if (unit_df["score"].nunique() < 2 and not is_constant_benchmark) or unit_df["growth"].nunique() < 2:
         return None
     pairs = pd.DataFrame(
         {
@@ -126,7 +131,9 @@ def period_pairs(panel: LevelPanel, period: str, candidate: str) -> pd.DataFrame
             "start_employment": weights,
         }
     )
-    if (pairs["score"] ** 2 * weights).sum() <= 0 or (pairs["target"] ** 2 * weights).sum() <= 0:
+    if (pairs["score"] ** 2 * weights).sum() <= 0 and not is_constant_benchmark:
+        return None
+    if (pairs["target"] ** 2 * weights).sum() <= 0:
         return None
     return pairs
 
@@ -139,7 +146,7 @@ def _training_slope(training_pairs: list[pd.DataFrame]) -> float:
         weights = pairs["start_employment"] / pairs["start_employment"].sum()
         cross_product += float((weights * pairs["score"] * pairs["target"]).sum())
         score_square += float((weights * pairs["score"] ** 2).sum())
-    return cross_product / score_square
+    return cross_product / score_square if score_square > 0 else 0.0
 
 
 def score_periods(panel: LevelPanel, candidates: list[str]) -> pd.DataFrame:
@@ -175,7 +182,7 @@ def score_periods(panel: LevelPanel, candidates: list[str]) -> pd.DataFrame:
                 "n_training_periods": 0,
                 "is_covid": period in COVID_PERIODS,
             }
-            if pairs is not None:
+            if pairs is not None and candidate != CONSTANT_SHARE:
                 correlation = weighted_pearson(pairs["score"], pairs["target"], pairs["start_employment"])
                 row["fit_r"] = correlation.r
                 row["fit_r_unweighted"] = correlation.unweighted_r
@@ -199,3 +206,107 @@ def score_periods(panel: LevelPanel, candidates: list[str]) -> pd.DataFrame:
                     row["oos_r2"] = 1.0 - float(residual / total)
             rows.append(row)
     return pd.DataFrame(rows, columns=PERIOD_SCORE_COLUMNS)
+
+
+def _with_scores(panel: LevelPanel, column: str, scores_by_period: dict[str, pd.Series]) -> LevelPanel:
+    """Return a new panel whose per-period score frames carry one more column."""
+    updated = {}
+    for period in panel.periods:
+        frame = panel.scores_by_period.get(period, pd.DataFrame(index=panel.growth.index)).copy()
+        frame[column] = scores_by_period[period].reindex(frame.index)
+        updated[period] = frame
+    return replace(panel, scores_by_period=updated)
+
+
+def _previous_period_key(period: str, lag: int = 0) -> str:
+    """Key of the one-year period that ends `lag` years before this period starts."""
+    start_year = _start_year(period) - lag
+    return f"{start_year - 1}_{start_year}"
+
+
+def add_naive_benchmarks(panel: LevelPanel) -> LevelPanel:
+    """Add persistence, trailing_trend and constant_share scores to every period.
+
+    Persistence is the growth of the period ending where this one starts, and the
+    trailing trend is the mean of up to five such earlier periods (NaN with fewer than
+    three present). Neither reads the period being scored. An excluded period may supply
+    an input value, since its growth is known by the time the next period starts.
+    """
+    persistence, trailing_trend, constant_share = {}, {}, {}
+    for period in panel.periods:
+        previous_keys = [_previous_period_key(period, lag) for lag in range(TRAILING_TREND_WINDOW)]
+        earlier_growth = pd.DataFrame(
+            {key: panel.growth[key] if key in panel.growth.columns else np.nan for key in previous_keys},
+            index=panel.growth.index,
+        )
+        persistence[period] = earlier_growth[previous_keys[0]]
+        present_count = earlier_growth.notna().sum(axis=1)
+        trailing_trend[period] = earlier_growth.mean(axis=1).where(present_count >= TRAILING_TREND_MINIMUM_PERIODS)
+        constant_share[period] = pd.Series(0.0, index=panel.growth.index)
+    panel = _with_scores(panel, "persistence", persistence)
+    panel = _with_scores(panel, "trailing_trend", trailing_trend)
+    return _with_scores(panel, CONSTANT_SHARE, constant_share)
+
+
+def add_cyclical_beta(panel: LevelPanel, unemployment_change: pd.Series | None) -> LevelPanel:
+    """Add the cyclical_beta score: each unit's past sensitivity to unemployment change.
+
+    For the period s_e a unit's beta is the OLS slope of its demeaned growth (the unit's
+    growth minus the employment-weighted mean growth of that period) on the unemployment
+    change, over non-excluded periods ending no later than s, and needs at least
+    `MINIMUM_TRAINING_PERIODS` of them. The score is beta times the unemployment change
+    of s_e. With no unemployment series the panel is returned unchanged with a warning.
+    """
+    if unemployment_change is None:
+        warnings.warn("Unemployment change is unavailable; cyclical_beta is omitted.", UserWarning, stacklevel=2)
+        return panel
+    demeaned_growth = {}
+    for period in panel.periods:
+        growth = panel.growth[period]
+        employment = panel.start_employment[period]
+        usable = growth.notna() & (employment > 0)
+        mean_growth = weighted_mean(growth[usable], employment[usable]) if usable.any() else np.nan
+        demeaned_growth[period] = growth - mean_growth
+    scores = {}
+    for period in panel.periods:
+        score = pd.Series(np.nan, index=panel.growth.index)
+        current_change = unemployment_change.get(period, np.nan)
+        training_periods = [
+            other
+            for other in panel.periods
+            if other not in panel.excluded_periods
+            and _end_year(other) <= _start_year(period)
+            and np.isfinite(unemployment_change.get(other, np.nan))
+        ]
+        if np.isfinite(current_change) and len(training_periods) >= MINIMUM_TRAINING_PERIODS:
+            change_vector = np.array([unemployment_change[other] for other in training_periods], dtype=float)
+            centred_change = change_vector - change_vector.mean()
+            change_variance = float((centred_change**2).sum())
+            if change_variance > 0:
+                growth_matrix = pd.DataFrame({other: demeaned_growth[other] for other in training_periods})
+                for unit, unit_growth in growth_matrix.iterrows():
+                    observed = unit_growth.notna().to_numpy()
+                    if observed.sum() < MINIMUM_TRAINING_PERIODS:
+                        continue
+                    unit_change = change_vector[observed]
+                    unit_centred = unit_change - unit_change.mean()
+                    unit_variance = float((unit_centred**2).sum())
+                    if unit_variance > 0:
+                        beta = float((unit_centred * unit_growth.to_numpy(dtype=float)[observed]).sum() / unit_variance)
+                        score[unit] = beta * current_change
+        scores[period] = score
+    return _with_scores(panel, "cyclical_beta", scores)
+
+
+def register_benchmarks() -> None:
+    """Register the naive and macro benchmark candidates."""
+    for name, label in (
+        ("persistence", "Persistence (last period's growth)"),
+        ("trailing_trend", "Trailing five-period trend"),
+        (CONSTANT_SHARE, "Constant share (no change)"),
+    ):
+        register(Candidate(name, label, "naive", 1, "naive"))
+    register(Candidate("cyclical_beta", "Cyclical beta x unemployment change", "macro", 1, "macro"))
+
+
+register_benchmarks()

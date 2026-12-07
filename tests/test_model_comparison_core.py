@@ -131,3 +131,73 @@ def test_signed_r_uses_declared_sign():
         panel.scores_by_period[period] = panel.scores_by_period[period].rename(columns={"cand": "negative"})
     scored = score_periods(panel, ["negative"]).dropna(subset=["fit_r"])
     assert (scored["signed_r"] == -scored["fit_r"]).all()
+
+
+def growth_panel():
+    """Synthetic panel with benchmark scores added."""
+    core.register_benchmarks()
+    return core.add_naive_benchmarks(synthetic_panel(seed=3))
+
+
+def test_persistence_is_previous_period_growth():
+    panel = growth_panel()
+    assert panel.scores_by_period["2003_2004"]["persistence"].tolist() == panel.growth["2002_2003"].tolist()
+    assert panel.scores_by_period["2000_2001"]["persistence"].isna().all()
+
+
+def test_trailing_trend_needs_three_of_five():
+    panel = growth_panel()
+    expected = panel.growth[[f"{year}_{year + 1}" for year in range(2000, 2005)]].mean(axis=1)
+    assert panel.scores_by_period["2005_2006"]["trailing_trend"].to_numpy() == pytest.approx(expected.to_numpy())
+    assert panel.scores_by_period["2001_2002"]["trailing_trend"].isna().all()  # one prior period
+    assert panel.scores_by_period["2002_2003"]["trailing_trend"].isna().all()  # two prior periods
+    assert panel.scores_by_period["2003_2004"]["trailing_trend"].notna().all()  # three prior periods
+
+
+def unemployment_series():
+    rng = np.random.default_rng(11)
+    return pd.Series(rng.normal(size=len(PERIODS)), index=PERIODS)
+
+
+def test_no_benchmark_reads_its_own_period():
+    core.register_benchmarks()
+    unemployment = unemployment_series()
+    base = core.add_cyclical_beta(core.add_naive_benchmarks(synthetic_panel(seed=3)), unemployment)
+    changed_input = synthetic_panel(seed=3)
+    changed_input.growth["2007_2008"] = changed_input.growth["2007_2008"] + 99.0
+    changed = core.add_cyclical_beta(core.add_naive_benchmarks(changed_input), unemployment)
+    for column in ("persistence", "trailing_trend", "cyclical_beta"):
+        pd.testing.assert_series_equal(base.scores_by_period["2007_2008"][column], changed.scores_by_period["2007_2008"][column])
+
+
+def test_constant_share_scores_zero_r2():
+    panel = growth_panel()
+    scored = score_periods(panel, [core.CONSTANT_SHARE]).set_index("period")
+    assert scored.loc["2008_2009", "oos_r2"] == 0
+    assert np.isnan(scored.loc["2008_2009", "fit_r"])
+    assert scored.loc["2008_2009", "n_units"] == len(UNITS)
+
+
+def test_cyclical_beta_uses_only_earlier_periods():
+    core.register_benchmarks()
+    unemployment = unemployment_series()
+    panel = core.add_cyclical_beta(synthetic_panel(seed=3), unemployment)
+    base = synthetic_panel(seed=3)
+    training = [p for p in PERIODS if p != EXCLUDED and int(p[-4:]) <= 2007]
+    change = unemployment[training].to_numpy()
+    unit = "u2"
+    demeaned = []
+    for period in training:
+        growth = base.growth[period]
+        demeaned.append(growth[unit] - weighted_mean(growth, base.start_employment[period]))
+    beta = np.polyfit(change, np.array(demeaned), 1)[0]
+    score = panel.scores_by_period["2007_2008"].loc[unit, "cyclical_beta"]
+    assert score == pytest.approx(beta * unemployment["2007_2008"])
+    assert panel.scores_by_period["2004_2005"]["cyclical_beta"].isna().all()  # fewer than five periods
+
+
+def test_cyclical_beta_skipped_without_unemployment():
+    panel = synthetic_panel()
+    with pytest.warns(UserWarning):
+        result = core.add_cyclical_beta(panel, None)
+    assert "cyclical_beta" not in result.scores_by_period["2005_2006"].columns

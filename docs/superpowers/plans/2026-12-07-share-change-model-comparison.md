@@ -115,7 +115,7 @@
   ```
   Registered: `persistence` (+1, naive), `trailing_trend` (+1, naive), `constant_share` (+1, naive), `cyclical_beta` (+1, macro).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_persistence_is_previous_period_growth`: for period `s_e`, `persistence` = growth of `(s−1)_s`; NaN for the first period.
   - `test_trailing_trend_needs_three_of_five`: mean of the five previous periods' growth; NaN with only two present.
   - `test_no_benchmark_reads_its_own_period`: mutating `growth[period]` leaves that period's `persistence`, `trailing_trend` and `cyclical_beta` unchanged (the leakage guard).
@@ -123,10 +123,10 @@
   - `test_cyclical_beta_uses_only_earlier_periods`: a unit's beta for `s_e` is the OLS slope of its demeaned growth on unemployment change over non-excluded periods ending ≤ s, needing ≥ 5; score = beta × unemployment change of `s_e`.
   - `test_cyclical_beta_skipped_without_unemployment` (Review Focus 4): `pytest.warns(UserWarning)` and no `cyclical_beta` column.
 
-- [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement** both functions. In `period_pairs`, the all-zero `constant_share` is the one case exempt from the no-variance skip; `score_periods` writes `fit_r` NaN and `oos_r2` 0 for it.
-- [ ] **Step 4: Run** — expect PASS.
-- [ ] **Step 5: Commit** `"Add leakage-safe naive and cyclical benchmarks to model comparison"`.
+- [x] **Step 2: Run** — expect FAIL.
+- [x] **Step 3: Implement** both functions. In `period_pairs`, the all-zero `constant_share` is the one case exempt from the no-variance skip; `score_periods` writes `fit_r` NaN and `oos_r2` 0 for it.
+- [x] **Step 4: Run** — expect PASS.
+- [x] **Step 5: Commit** `"Add leakage-safe naive and cyclical benchmarks to model comparison"`.
 
 ### Task 3: Summaries — ranking, bootstrap, paired, collinearity
 

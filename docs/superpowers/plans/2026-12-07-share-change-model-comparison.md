@@ -185,15 +185,15 @@
   ```
   `soc_candidates_df` is keyed `OCC_CODE` (SOC 2018) with one column per external static candidate; `occ1990dd_candidates_df` is keyed `occ1990dd`. Each builder merges the project's own scores itself. Each returns None with a warning when its input files are absent.
 
-- [ ] **Step 1: Refactor** `cps_group_correlation` to call a new `cps_group_scores`. Run `uv run pytest tests/test_composition_era_validation.py -q` — expect PASS unchanged.
-- [ ] **Step 2: Write failing tests** with small fixtures:
+- [x] **Step 1: Refactor** `cps_group_correlation` to call a new `cps_group_scores`. Run `uv run pytest tests/test_composition_era_validation.py -q` — expect PASS unchanged.
+- [x] **Step 2: Write failing tests** with small fixtures:
   - `test_sector_panel_scores_vary_by_period_with_survivors`: matches `_sector_weighted_means` per period (sector scores are period-specific because they are computed over occupations with growth in that period).
   - `test_occupation_panel_uses_build_unit_scores`.
   - `test_cps_detailed_panel_applies_eligibility_labeling_and_seams`: units = eligible ∩ labeled; seam and COVID periods in `excluded_periods`.
   - `test_soc_candidate_reaches_occ1990dd_without_changing_labeled_share`: SOC-native candidates go through `score_units` with the own scores, and `labeled_share` is identical to a run without them.
   - `test_reproduction_mismatches_empty_when_means_match` and `..._reports_row_when_off`.
-- [ ] **Step 3: Implement** the builders. `reproduction_mismatches` runs `score_periods` for `OWN_SCORES`, converts to the `summarise_eras` frame shape (`score`, `fit_r`, `fit_p`, `era`, `is_covid`; at `cps_detailed` drop seam periods first, as `run_views` does), and compares `mean_r` with the existing CSV (filtered to `run == "headline"` for `composition_model_era_comparison_cps_detailed.csv`).
-- [ ] **Step 4: Run** the unit tests — expect PASS. Then the gate on real data:
+- [x] **Step 3: Implement** the builders. `reproduction_mismatches` runs `score_periods` for `OWN_SCORES`, converts to the `summarise_eras` frame shape (`score`, `fit_r`, `fit_p`, `era`, `is_covid`; at `cps_detailed` drop seam periods first, as `run_views` does), and compares `mean_r` with the existing CSV (filtered to `run == "headline"` for `composition_model_era_comparison_cps_detailed.csv`).
+- [x] **Step 4: Run** the unit tests — expect PASS. Then the gate on real data:
   ```bash
   uv run python -c "import model_comparison_levels as levels, pandas as pd; e=pd.DataFrame(columns=['OCC_CODE']); o=pd.DataFrame(columns=['occ1990dd']);
   print(levels.reproduction_mismatches(levels.build_oews_sector_panel(e), 'data/output/composition_model_era_comparison.csv'))
@@ -202,7 +202,7 @@
   print(levels.reproduction_mismatches(levels.build_cps_detailed_panel(e, o), 'data/output/composition_model_era_comparison_cps_detailed.csv', run='headline'))"
   ```
   Expected: four empty frames. A mismatch is a bug in the builder — fix the builder, never the tolerance.
-- [ ] **Step 5: Commit** `"Build model-comparison level panels that reproduce the existing era tables"`.
+- [x] **Step 5: Commit** `"Build model-comparison level panels that reproduce the existing era tables"`.
 
 ### Task 5: External static indices
 
@@ -285,3 +285,8 @@
 ## Deviations log
 
 - Task 3 Step 2 (run tests expecting FAIL) was not run separately: tests and implementation were written together, so the first run was already against the implementation (one test-artifact failure, fixed).
+- Task 4: the four own scores are registered in `model_comparison_core.register_own_scores()` (controller ruling R1), not listed in the plan's Task 4 files.
+- Task 4: the sector builder takes sector growth only from `bls_sector_trends.csv`; a period that table lacks is left unscored instead of falling back to the survivor-occupation mean `_sector_weighted_means` would use (a `LevelPanel` holds one growth series per period, not one per score). No current period is affected; the reproduction gate would catch one.
+- Task 4: at `cps_detailed`, SOC candidates are joined outer onto the own SOC scores before `score_units`, so a code the model reports lack still carries its candidate value; at the OEWS levels they are joined left onto `load_scored_occupations` (report codes with BLS trends), so a candidate's coverage there is bounded by that set.
+- Task 4: `build_cps_detailed_panel` does not re-run gate G4; it builds the headline panel whether or not the bridge passes, and leaves the G4 verdict to `cps_detailed_validation.run()`.
+- Task 4: beyond the six tests listed, added tests for the sector minimum-occupation gate, a changed `n_periods`, the `run` filter with seam periods dropped, and the absent-input warning.

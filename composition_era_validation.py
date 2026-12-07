@@ -363,6 +363,32 @@ CPS_MAJOR_CHART_NAME = "composition_model_signal_over_time_cps_major.png"
 PHASE_2_LEVEL_UNIT_NOUNS = {"cps_detailed": "CPS occ1990dd occupations", "cps_major": "SOC major groups (CPS rollup)"}
 
 
+def cps_group_scores(scored_df: pd.DataFrame, score_columns: list[str], employment_col: str) -> pd.DataFrame:
+    """Employment-weighted mean of each score over the occupations in each CPS group.
+
+    Indexed by cps_group, one column per score. Each score is aggregated over its own
+    occupations with a score and an employment value, so a group absent for one score
+    is NaN in that column only. The SOC-major lookup is the one the DWS displacement
+    validation uses, so the taxonomy is shared rather than re-derived.
+    """
+    from composition_displacement_validation import soc_major_to_dws_group
+
+    group_lookup = soc_major_to_dws_group()
+    score_by_column = {}
+    for score_col in score_columns:
+        aggregation_df = scored_df.dropna(subset=[score_col, employment_col]).copy()
+        aggregation_df["cps_group"] = aggregation_df["OCC_CODE"].astype(str).str[:2].map(group_lookup)
+        aggregation_df = aggregation_df.dropna(subset=["cps_group"])
+        weighted_df = aggregation_df.assign(weighted_score=aggregation_df[score_col] * aggregation_df[employment_col])
+        group_totals_df = weighted_df.groupby("cps_group").agg(
+            weighted_score=("weighted_score", "sum"), group_employment=(employment_col, "sum")
+        )
+        score_by_column[score_col] = group_totals_df["weighted_score"] / group_totals_df["group_employment"]
+    group_scores_df = pd.DataFrame(score_by_column, columns=score_columns)
+    group_scores_df.index.name = "cps_group"
+    return group_scores_df
+
+
 def cps_group_correlation(
     scored_df: pd.DataFrame,
     score_col: str,
@@ -376,31 +402,17 @@ def cps_group_correlation(
     employment — never the OEWS employment that weights the scores — and a period whose
     start-year employment column is absent returns None.
 
-    Model scores are aggregated to the CPS groups employment-weighted, using the
-    same SOC-major lookup the DWS displacement validation uses, so the taxonomy is
-    shared rather than re-derived. Returns None when fewer than MINIMUM_CPS_GROUPS
-    groups carry both a score and a growth value.
+    Model scores are aggregated to the CPS groups by cps_group_scores. Returns None
+    when fewer than MINIMUM_CPS_GROUPS groups carry both a score and a growth value.
     """
-    from composition_displacement_validation import soc_major_to_dws_group
-
     start_employment_col = start_employment_column(growth_col)
     if growth_col not in cps_trends_df.columns or start_employment_col not in cps_trends_df.columns:
         return None
 
-    group_lookup = soc_major_to_dws_group()
-    aggregation_df = scored_df.dropna(subset=[score_col, employment_col]).copy()
-    aggregation_df["cps_group"] = aggregation_df["OCC_CODE"].astype(str).str[:2].map(group_lookup)
-    aggregation_df = aggregation_df.dropna(subset=["cps_group"])
-    if aggregation_df.empty:
+    group_scores_df = cps_group_scores(scored_df, [score_col], employment_col).dropna()
+    if group_scores_df.empty:
         return None
-
-    weighted_df = aggregation_df.assign(weighted_score=aggregation_df[score_col] * aggregation_df[employment_col])
-    group_scores_df = (
-        weighted_df.groupby("cps_group")
-        .agg(weighted_score=("weighted_score", "sum"), group_employment=(employment_col, "sum"))
-        .reset_index()
-    )
-    group_scores_df["group_score"] = group_scores_df["weighted_score"] / group_scores_df["group_employment"]
+    group_scores_df = group_scores_df.rename(columns={score_col: "group_score"}).reset_index()
 
     group_growth_df = cps_trends_df[["cps_group", growth_col]].assign(
         start_employment=pd.to_numeric(cps_trends_df[start_employment_col], errors="coerce")

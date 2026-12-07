@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pandas as pd
 
-from composition_era_validation import COVID_PERIODS, is_ai_era
+from composition_era_validation import COVID_PERIODS, SCORE_CONFIGS, is_ai_era
 from weighted_stats import weighted_mean, weighted_pearson
 
 MINIMUM_TRAINING_PERIODS = 5
@@ -513,4 +513,20 @@ def register_benchmarks() -> None:
     register(Candidate("cyclical_beta", "Cyclical beta x unemployment change", "macro", 1, "macro"))
 
 
+OWN_SCORE_SIGNS_AND_FAMILIES = {
+    "composition_net_change": (1, "taxonomy"),
+    "net_employment_change": (1, "taxonomy"),
+    "occupation_exposure": (-1, "ai"),
+    "observed_exposure": (-1, "ai"),
+}
+
+
+def register_own_scores() -> None:
+    """Register the project's four era-test scores, labelled as in the era comparison chart."""
+    labels = {score_col: label.split(" (")[0] for score_col, label, _, _ in SCORE_CONFIGS}
+    for name, (declared_sign, family) in OWN_SCORE_SIGNS_AND_FAMILIES.items():
+        register(Candidate(name, labels[name], family, declared_sign, "static"))
+
+
 register_benchmarks()
+register_own_scores()

@@ -270,7 +270,7 @@
 **Files:**
 - Modify: `docs/framework.md` (new section `## Share-Change Model Comparison`, after `## Composition Forecast`), `docs/charts/model_comparison_*.md` (measured readings)
 
-- [ ] **Step 1: Use the `record-measured-result` skill** to write the measured section. It must cover:
+- [x] **Step 1: Use the `record-measured-result` skill** to write the measured section. It must cover:
   - the per-level ranking table (`all` era: `mean_oos_r2` with interval, `mean_signed_r`, coverage);
   - the era split;
   - the paired results against both own models;
@@ -280,7 +280,7 @@
   Every figure is dated (measured 2026-12-…) and names its CSV.
 - [ ] **Step 2: Dispatch `claims-auditor`** on the changed prose, then **`inference-reviewer`**. Fix what they report.
 - [ ] **Step 3: Add** `**Status:** complete` under this plan's title, naming the PR once it is open.
-- [ ] **Step 4: Commit** `"Record share-change model comparison results"`.
+- [x] **Step 4: Commit** `"Record share-change model comparison results"`.
 
 ## Deviations log
 
@@ -304,3 +304,5 @@
 - Task 6: the `docs/outputs.md` rows and chart docs point to `docs/framework.md` § Share-Change Model Comparison, which Task 7 adds.
 - Task 6 Step 2: the brief said only "raise `ValueError` if any is non-empty". `check_reproduction` still raises when an era table is present but not reproduced, but when a level's era table is absent (e.g. CI without the IPUMS crosstab, where `cps_detailed_validation` skips the detailed level) it drops that level with a warning, since reproduction cannot be checked. Beyond the brief's one smoke test, two tests were added in `tests/test_model_comparison.py`: `test_level_without_era_table_is_skipped_with_warning` and `test_g4_verdict_from_this_run_wins_over_the_file_on_disk`.
 - Task 6 (controller ruling R4): `model_comparison_core.paired_comparisons` now leaves out candidates of kind `macro`, so `cyclical_beta` never appears head to head in `model_comparison_paired.csv`; test `test_paired_never_pits_a_macro_candidate_against_the_references` added in `tests/test_model_comparison_core.py`.
+- Task 7 Step 2 is unticked: `claims-auditor` and `inference-reviewer` are run by the controller as this task's review (controller ruling R5), not by the implementer. Step 3 waits for the pull request.
+- Task 7: `docs/charts/model_comparison_*.md` were left without measured readings. They already defer to `docs/framework.md` § Share-Change Model Comparison, so the figures live in one place.

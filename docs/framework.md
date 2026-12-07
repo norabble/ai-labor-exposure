@@ -1409,6 +1409,281 @@ Both outcomes remain conditional on `β_AI` being linear in BTOS adoption and ex
 - **Scores are fixed** at the 2025 penetration pattern.
 - **Occupation figures are an allocation** of sector change. While rolling 3–4 year CPS windows (`cps_detailed_multi_year_correlations.csv`) do show a modest positive occupation-level correlation (`r = +0.13` to `+0.18`), no annual BLS occupation-level signal is strong enough to forecast individual occupations directly.
 
+## Share-Change Model Comparison
+
+**Read this first.**
+- **No static index predicts much of occupational share change out of sample.** At both occupation levels the best fixed vector explains about 1.3–1.5% of the employment-weighted variance of a period's share change: `routine_task_intensity` at +0.0145 on OEWS occupations, `composition_net_change` at +0.0131 on CPS detailed occupations. These are mean out-of-sample R² values, measured 2026-12-07 from `model_comparison_ranking.csv`.
+- **The two occupation levels do not agree on a best single model.** On OEWS occupations, a unit's own previous-year growth (`persistence`, +0.1786) beats every static index by an order of magnitude. On CPS detailed occupations, `persistence` ranks last (−0.0281) and the composition model ranks first. Among static indices, Autor–Dorn routine task intensity, Frey–Osborne computerisation and the composition model sit close together at both levels. On OEWS occupations their paired intervals against the composition model all span zero; on CPS detailed occupations the composition model leads Frey–Osborne on both metrics and RTI on signed r only.
+- **The composition model is not routine task intensity by another name, at least not linearly.** Its weighted correlation with RTI is −0.349 on OEWS occupations and −0.328 on CPS detailed occupations, which is about 11–12% of shared variance. It tracks Frey–Osborne, the 2022 wage level and abstract task content more closely (|r| 0.65–0.72). Whether the indices carry the *same predictive* information is a question for the layered stage, not this one.
+
+`model_comparison.py` (the `compare` stage) ranks models of year-over-year change in employment share at four levels:
+- 22 OEWS sectors;
+- about 690 harmonized OEWS occupations;
+- the ten CPS occupation groups;
+- about 275 CPS detailed (`occ1990dd`) occupations.
+
+Each candidate is scored on the same target, periods, weights and exclusions the project already uses for its own scores. The levels are reported side by side and never pooled. Design: `docs/superpowers/specs/2026-12-07-share-change-model-comparison-design.md`. This is the first of two stages. The second (approach B in the design) layers the models in one multivariate regression per period. Only that stage can say whether one model's signal survives another's.
+
+The stage reproduces the existing era tables exactly as one row of its own output, and it raises an error if a reproduction fails. For example, at sector level the dynamic model's mean signed r is +0.278 pre-2022 (21 periods) and +0.660 in the AI era (3 periods). The composition model's is +0.235 and +0.450. These are the values in `composition_model_era_comparison.csv` ([Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it)). Measured 2026-12-07 from `model_comparison_ranking.csv`.
+
+### Method
+
+- **Target.** Within each period, a unit's growth minus the employment-weighted mean growth of the units scored. This is the change in share among those units. The score is demeaned the same way, which leaves the weighted r unchanged.
+- **Mean out-of-sample R² (the ranking metric).** For each period, one weighted least-squares slope through the origin is fitted on all earlier non-excluded periods, with at least five required, and used to predict that period's target. R² is `1 − Σw(y − b·x)² / Σw y²`, with w the start-of-period employment. Zero is the constant-share benchmark, which predicts no change. A negative value means the past slope did worse than no change.
+- **The out-of-sample slope is fitted freely, so this metric ignores the declared sign.** A wrong-signed index that is consistently wrong-signed still earns a positive R², because the slope learns the sign. Mean signed r (Fisher-z average of declared sign × weighted r) is shown beside it for that reason. A candidate's declared sign was fixed in code before scoring.
+- **Intervals.** 90% moving-block bootstrap (block length 3, 2,000 draws) over the chronological vector of per-period values. They describe how stable a candidate's predictive power is from year to year, given its fixed score vector. They do not cover uncertainty in the scores themselves, such as the LLM classification behind the project's own models.
+- **Exclusions.** COVID periods (`2019→20`, `2020→21`) are excluded at every level. At CPS detailed, the coding seams `1991→92`, `1993→94`, `2002→03`, `2010→11` and `2024→25` are also excluded. Excluded periods are neither scored nor used to train.
+- **Era split.** The pre-AI and AI eras follow `composition_era_validation.is_ai_era`. The AI era has 3 periods at OEWS levels and CPS detailed and 4 at the CPS groups. CPS detailed's three are `2022→23`, `2023→24` and the partial-year `2025→26` (eight months, 232 units). The CPS groups keep `2024→25`, which the forecast section excludes as a classification break.
+
+### Candidates, and what is missing
+
+- **Own scores:** the dynamic model (`net_employment_change`, +), the composition model (`composition_net_change`, +), rebound-adjusted exposure (`occupation_exposure`, −) and observed AI coverage (`observed_exposure`, −).
+- **Published indices:**
+  - Autor–Dorn routine task intensity (RTI, −), abstract task content (+) and offshorability (−);
+  - Frey–Osborne (2017) probability of computerisation (−);
+  - Felten–Raj–Seamans AI occupational exposure (AIOE, −);
+  - Eloundou et al. GPT exposure (−);
+  - the log 2022 OEWS median wage (+).
+- **Webb (2020) software and robot exposure could not be obtained.** The author's site offers the scores only through a mailing-list sign-up, and no public copy was found (searched 2026-12-07). The two candidates are registered but absent from every table below. Robot exposure in particular is a missing automation benchmark.
+- **Naive benchmarks:**
+  - `persistence`: a unit's own growth in the previous period;
+  - `trailing_trend`: its mean growth over the previous five;
+  - `constant_share`: R² = 0 by construction, and no r.
+- **Persistence and trailing trend are not the same kind of model as the static indices.** They re-read each unit's own recent history every period, so they can capture anything that carries over from one year to the next. That includes real momentum, survey-design carry-over and reclassification drift. A static index is one fixed vector, so it can explain only the part of share change that lines up with a single cross-occupation ordering. A benchmark beating an index therefore says that recent history predicts next year better than a fixed ordering does. It does not say the index's ordering is wrong, and the two can be complements, which is a stage-2 question.
+- **`cyclical_beta` is a macro benchmark that is not ranked or paired.** It multiplies each unit's historical sensitivity to unemployment by the period's *realised* change in unemployment, which no static score knows in advance. It is shown below the divider on the ranking chart.
+- **An external index's coverage is not comparable across levels.**
+  - At the OEWS levels, SOC indices are left-joined onto the occupations the model reports carry, so their coverage is bounded by that set. At OEWS occupation level, every static candidate covers 93.3% to 94.7% of eligible start employment, Frey–Osborne lowest.
+  - At CPS detailed, they are outer-joined onto the SOC scores before the `occ1990dd` bridge, and every static candidate covers 100% of the eligible, labelled units.
+  - Every static candidate clears the 80% coverage gate at every level. `trailing_trend` (82.0% at OEWS occupation level) clears it narrowly. `cyclical_beta` would fail it at OEWS occupation level (73.4%) and OEWS sector level (79.2%), but it is unranked in any case.
+
+### Ranking (all eras)
+
+Measured 2026-12-07 from `model_comparison_ranking.csv` (`era == "all"`).
+- **n:** out-of-sample R² is averaged over 19 periods at both OEWS levels, 31 at CPS detailed and 36 at the CPS groups (`n_periods_oos`). Signed r is averaged over 24, 24, 36 and 41 periods.
+- **Coverage:** the mean share of the level's eligible start employment the candidate scores.
+- **Intervals:** 90% block-bootstrap intervals.
+
+**OEWS occupations** (harmonized SOC, about 690 units, `1999→2000` to `2024→25`):
+
+| Rank | Candidate | Mean OOS R² (90% interval) | Mean signed r | Coverage |
+|---:|---|---|---:|---:|
+| 1 | `persistence` | +0.1786 (+0.1321, +0.2311) | +0.452 | 90.5% |
+| 2 | `trailing_trend` | +0.0342 (−0.0900, +0.1396) | +0.364 | 82.0% |
+| 3 | `routine_task_intensity` | +0.0145 (+0.0070, +0.0208) | +0.115 | 94.3% |
+| 4 | `computerisation_probability` | +0.0120 (+0.0011, +0.0199) | +0.115 | 93.3% |
+| 5 | `composition_net_change` | +0.0118 (−0.0071, +0.0266) | +0.120 | 94.7% |
+| 6 | `abstract_task_content` | +0.0096 (+0.0043, +0.0146) | +0.100 | 94.3% |
+| 7 | `net_employment_change` | +0.0057 (−0.0020, +0.0120) | +0.090 | 94.7% |
+| 8 | `offshorability` | +0.0044 (−0.0017, +0.0084) | +0.073 | 94.3% |
+| 9 | `constant_share` | 0 | — | 94.7% |
+| 10 | `log_median_wage_2022` | −0.0003 (−0.0096, +0.0060) | +0.065 | 94.6% |
+| 11 | `gpt_exposure` | −0.0044 (−0.0119, +0.0029) | −0.004 | 94.7% |
+| 12 | `observed_exposure` | −0.0050 (−0.0118, +0.0014) | −0.003 | 94.4% |
+| 13 | `ai_occupational_exposure` | −0.0052 (−0.0215, +0.0110) | −0.047 | 94.6% |
+| 14 | `occupation_exposure` | −0.0075 (−0.0117, −0.0034) | +0.033 | 94.7% |
+| — | `cyclical_beta` (macro) | +0.0115 (+0.0058, +0.0211) | +0.147 | 73.4% |
+
+**CPS detailed occupations** (`occ1990dd`, a median of 275 units, `1983→84` to `2025→26`):
+
+| Rank | Candidate | Mean OOS R² (90% interval) | Mean signed r | Coverage |
+|---:|---|---|---:|---:|
+| 1 | `composition_net_change` | +0.0131 (+0.0087, +0.0196) | +0.123 | 100.0% |
+| 2 | `routine_task_intensity` | +0.0089 (+0.0056, +0.0124) | +0.095 | 100.0% |
+| 3 | `computerisation_probability` | +0.0082 (+0.0036, +0.0152) | +0.103 | 100.0% |
+| 4 | `net_employment_change` | +0.0077 (+0.0057, +0.0106) | +0.087 | 100.0% |
+| 5 | `abstract_task_content` | +0.0049 (−0.0004, +0.0113) | +0.092 | 100.0% |
+| 6 | `log_median_wage_2022` | +0.0045 (−0.0007, +0.0116) | +0.090 | 100.0% |
+| 7 | `offshorability` | +0.0022 (+0.0003, +0.0047) | +0.052 | 100.0% |
+| 8 | `ai_occupational_exposure` | +0.0019 (−0.0021, +0.0061) | −0.061 | 100.0% |
+| 9 | `constant_share` | 0 | — | 100.0% |
+| 10 | `occupation_exposure` | −0.0001 (−0.0005, +0.0003) | +0.014 | 100.0% |
+| 11 | `gpt_exposure` | −0.0004 (−0.0034, +0.0023) | −0.036 | 100.0% |
+| 12 | `observed_exposure` | −0.0010 (−0.0034, +0.0011) | −0.020 | 100.0% |
+| 13 | `trailing_trend` | −0.0265 (−0.0547, +0.0005) | +0.039 | 91.7% |
+| 14 | `persistence` | −0.0281 (−0.0755, +0.0001) | −0.039 | 97.2% |
+| — | `cyclical_beta` (macro) | +0.0034 (+0.0006, +0.0081) | +0.049 | 86.1% |
+
+**OEWS sectors** (22 units). The design reports sector ranks only with their uncertainty, never as a league table:
+
+| Rank | Candidate | Mean OOS R² (90% interval) | Mean signed r | Coverage |
+|---:|---|---|---:|---:|
+| 1 | `persistence` | +0.3579 (+0.1602, +0.5157) | +0.742 | 95.8% |
+| 2 | `net_employment_change` | +0.1271 (+0.0771, +0.1666) | +0.336 | 100.0% |
+| 3 | `routine_task_intensity` | +0.0962 (+0.0484, +0.1356) | +0.288 | 100.0% |
+| 4 | `computerisation_probability` | +0.0469 (−0.0212, +0.0912) | +0.255 | 100.0% |
+| 5 | `composition_net_change` | +0.0347 (−0.0628, +0.1081) | +0.264 | 100.0% |
+| 6 | `trailing_trend` | +0.0323 (−0.1995, +0.1987) | +0.537 | 87.5% |
+| 7 | `occupation_exposure` | +0.0320 (−0.0076, +0.0675) | +0.240 | 100.0% |
+| 8 | `abstract_task_content` | +0.0272 (+0.0097, +0.0441) | +0.187 | 100.0% |
+| 9 | `offshorability` | +0.0081 (−0.0043, +0.0157) | +0.069 | 100.0% |
+| 10 | `constant_share` | 0 | — | 100.0% |
+| 11 | `observed_exposure` | −0.0171 (−0.0597, +0.0138) | +0.129 | 100.0% |
+| 12 | `log_median_wage_2022` | −0.0189 (−0.0739, +0.0142) | +0.101 | 100.0% |
+| 13 | `gpt_exposure` | −0.0372 (−0.0979, +0.0113) | +0.032 | 100.0% |
+| 14 | `ai_occupational_exposure` | −0.0483 (−0.1282, +0.0136) | −0.021 | 100.0% |
+| — | `cyclical_beta` (macro) | +0.0210 (−0.0161, +0.0630) | +0.249 | 79.2% |
+
+**CPS occupation groups** (10 units). The same caveat applies, more strongly:
+
+| Rank | Candidate | Mean OOS R² (90% interval) | Mean signed r | Coverage |
+|---:|---|---|---:|---:|
+| 1 | `computerisation_probability` | +0.2006 (+0.1234, +0.2910) | +0.501 | 100.0% |
+| 2 | `composition_net_change` | +0.1835 (+0.0871, +0.2808) | +0.515 | 100.0% |
+| 3 | `abstract_task_content` | +0.1382 (+0.0506, +0.2269) | +0.466 | 100.0% |
+| 4 | `net_employment_change` | +0.1380 (+0.0969, +0.1991) | +0.383 | 100.0% |
+| 5 | `routine_task_intensity` | +0.1342 (+0.0972, +0.1925) | +0.380 | 100.0% |
+| 6 | `log_median_wage_2022` | +0.1304 (+0.0507, +0.2167) | +0.433 | 100.0% |
+| 7 | `trailing_trend` | +0.0963 (−0.0066, +0.2308) | +0.452 | 92.7% |
+| 8 | `persistence` | +0.0348 (−0.0774, +0.1572) | +0.400 | 97.6% |
+| 9 | `ai_occupational_exposure` | +0.0286 (−0.0239, +0.0637) | −0.271 | 100.0% |
+| 10 | `offshorability` | +0.0187 (+0.0040, +0.0447) | +0.153 | 100.0% |
+| 11 | `occupation_exposure` | +0.0086 (−0.0062, +0.0285) | +0.129 | 100.0% |
+| 12 | `constant_share` | 0 | — | 100.0% |
+| 13 | `gpt_exposure` | −0.0038 (−0.0348, +0.0138) | −0.170 | 100.0% |
+| 14 | `observed_exposure` | −0.0176 (−0.0315, −0.0090) | −0.012 | 100.0% |
+| — | `cyclical_beta` (macro) | −0.0675 (−0.1769, +0.0206) | +0.145 | 87.8% |
+
+The headline candidates' individually significant periods (nominal p < 0.05 on the weighted r) are counted below. Measured 2026-12-07 from `model_comparison_period_scores.csv`, non-excluded periods. At about 690 units a period, r ≈ 0.075 clears p < 0.05; at about 275, r ≈ 0.12.
+
+| Candidate | OEWS occupations: significant (positive signed) / periods | CPS detailed: significant (positive signed) / periods |
+|---|---|---|
+| `composition_net_change` | 13 (13) / 24 | 21 (21) / 36 |
+| `net_employment_change` | 14 (11) / 24 | 10 (10) / 36 |
+| `routine_task_intensity` | 18 (17) / 24 | 11 (10) / 36 |
+| `computerisation_probability` | 14 (13) / 24 | 18 (17) / 36 |
+| `persistence` | 23 (23) / 23 | 7 (1) / 35 |
+
+These are counts of nominal tests, and the tests are not independent. Each period scores the same fixed vector, and consecutive periods share employment levels.
+
+### Where the ranking and mean r disagree
+
+Rank by mean OOS R² and rank by mean signed r agree closely overall. The Spearman correlation of the two, over the 13 ranked candidates with an r, is 0.940 (OEWS occupations), 0.857 (CPS detailed), 0.923 (OEWS sectors) and 0.846 (CPS groups). The places where they part, measured 2026-12-07 from `model_comparison_ranking.csv` (`era == "all"`):
+
+- **OEWS occupations.** The composition model has the highest mean signed r of any static index (+0.120), but it ranks fifth by OOS R² (+0.0118), behind RTI (+0.0145, r +0.115) and Frey–Osborne (+0.0120, r +0.115). The design anticipated this. At sector level the composition model's fit strength is cyclical (see [Result: the signal is general, cyclical, and AI adds to it](#result-the-signal-is-general-cyclical-and-ai-adds-to-it)). If the same holds at occupation level, a slope learned from earlier years would under- or over-shoot in a different phase of the cycle; that is a possible reason, not a measured one. `occupation_exposure` is right-signed on average (+0.033) yet ranks last (−0.0075).
+- **CPS detailed occupations.** Frey–Osborne has the second-highest r (+0.103) but ranks third, behind RTI (+0.095). `net_employment_change` ranks fourth by R² but sixth by r. `trailing_trend` is right-signed (+0.039) but has a negative R² (−0.0265).
+- **OEWS sectors.** `trailing_trend` has the second-highest r (+0.537) but ranks sixth (+0.0323), with an interval of −0.1995 to +0.1987.
+- **CPS groups.** The composition model has the highest r (+0.515) and ranks second. `net_employment_change` and RTI rank fourth and fifth by R² but seventh and eighth by r.
+- **A wrong-signed index can earn a positive R² because the slope learns the sign.** AIOE is wrong-signed on average at every level: −0.047 (OEWS occupations), −0.061 (CPS detailed), −0.021 (OEWS sectors) and −0.271 (CPS groups). On average, occupations AIOE scores as more AI-exposed *gained* share. Yet at CPS detailed it ranks eighth with +0.0019, above constant share, and at the CPS groups ninth with +0.0286. Its ranking position there reflects a consistent negative relationship, opposite to its declared sign, not support for the index as declared.
+
+### Era split
+
+Pre-AI against AI era, measured 2026-12-07 from `model_comparison_ranking.csv` (`era == "pre_ai"` and `era == "ai"`). **The AI era has 3 periods at both occupation levels, so its mean OOS R² carries no bootstrap interval (the file leaves it empty).** A block bootstrap over three values says nothing useful. The AI-era column is descriptive, and its rank order is not a result.
+
+**OEWS occupations** (pre-AI 16 OOS periods and 21 r periods; AI era `2022→23` to `2024→25`, 3 periods):
+
+| Candidate | pre-AI OOS R² (rank) | pre-AI signed r | AI-era OOS R² (rank) | AI-era signed r |
+|---|---|---:|---|---:|
+| `persistence` | +0.1851 (1) | +0.462 | +0.1459 (1) | +0.383 |
+| `trailing_trend` | +0.0987 (2) | +0.388 | −0.2451 (14) | +0.214 |
+| `routine_task_intensity` | +0.0102 (3) | +0.094 | +0.0373 (3) | +0.259 |
+| `abstract_task_content` | +0.0074 (4) | +0.092 | +0.0217 (6) | +0.161 |
+| `computerisation_probability` | +0.0074 (5) | +0.098 | +0.0365 (4) | +0.230 |
+| `composition_net_change` | +0.0070 (6) | +0.106 | +0.0375 (2) | +0.220 |
+| `offshorability` | +0.0016 (7) | +0.057 | +0.0189 (7) | +0.184 |
+| `net_employment_change` | +0.0005 (8) | +0.061 | +0.0332 (5) | +0.288 |
+| `log_median_wage_2022` | −0.0030 (10) | +0.052 | +0.0144 (8) | +0.151 |
+| `occupation_exposure` | −0.0095 (14) | +0.007 | +0.0036 (9) | +0.212 |
+
+**CPS detailed occupations** (pre-AI 28 OOS periods and 33 r periods; AI era `2022→23`, `2023→24`, `2025→26`, 3 periods):
+
+| Candidate | pre-AI OOS R² (rank) | pre-AI signed r | AI-era OOS R² (rank) | AI-era signed r |
+|---|---|---:|---|---:|
+| `composition_net_change` | +0.0136 (1) | +0.125 | +0.0081 (2) | +0.094 |
+| `computerisation_probability` | +0.0086 (2) | +0.106 | +0.0040 (4) | +0.071 |
+| `routine_task_intensity` | +0.0085 (3) | +0.093 | +0.0125 (1) | +0.119 |
+| `net_employment_change` | +0.0078 (4) | +0.087 | +0.0067 (3) | +0.083 |
+| `abstract_task_content` | +0.0053 (5) | +0.096 | +0.0012 (7) | +0.052 |
+| `log_median_wage_2022` | +0.0050 (6) | +0.094 | −0.0008 (13) | +0.042 |
+| `persistence` | −0.0312 (14) | −0.037 | −0.0000 (11) | −0.068 |
+
+What the era split shows:
+- **On OEWS occupations 10 of 11 static indices score higher in the AI era than before it** (`observed_exposure` is the exception, −0.0049 to −0.0058). The composition model rises from +0.0070 to +0.0375, the dynamic model from +0.0005 to +0.0332 and RTI from +0.0102 to +0.0373. Signed r rises with them; the dynamic model goes from +0.061 to +0.288. Frey–Osborne rises from +0.0074 to +0.0365. RTI and Frey–Osborne contain no AI data and rise by similar amounts to the project's two redistribution scores, so this rise cannot be credited to AI penetration data on its own.
+- **On CPS detailed occupations there is no common AI-era rise.** 5 of 11 static indices score higher in the AI era and 6 lower. RTI rises (+0.0085 to +0.0125); the composition model falls (+0.0136 to +0.0081), and its signed r in `2025→26` is −0.005 (`p = 0.94`, n = 232, `model_comparison_period_scores.csv`). That period averages eight months.
+- **The AI-era near-zero for `persistence` at CPS detailed (−0.0000) reflects a slope, not a fit.** Its slope learned from history is about +0.0002, close to zero, so its predictions are close to "no change".
+- **At sector level the pattern repeats the existing era table.** The AI-era means are +0.2940 for the dynamic model, +0.2697 for RTI and +0.1579 for the composition model. Persistence is +0.5351 over the same 3 periods.
+- **At the CPS groups the AI era has 4 periods, including the `2024→25` classification break.** The composition model's AI-era R² is −0.0028 against +0.2067 pre-AI.
+
+### Paired comparisons against the two own models
+
+Each candidate's per-period value is differenced against the dynamic model and against the composition model. The difference is candidate minus reference, so positive means the candidate did better. Both series are resampled with the same blocks (block length 3, 2,000 draws), and the result is reported as a mean difference with a 90% interval and no p-value. `cyclical_beta` is never paired.
+
+Measured 2026-12-07 from `model_comparison_paired.csv`. The OOS R² differences are over 19 periods (OEWS occupations) and 31 (CPS detailed), and the Fisher-z signed-r differences over 24 and 36. Persistence has one period fewer.
+
+**OEWS occupations:**
+
+| Candidate | − dynamic: OOS R² | − dynamic: Fisher z | − composition: OOS R² | − composition: Fisher z |
+|---|---|---|---|---|
+| `composition_net_change` | +0.0062 (−0.0118, +0.0250) | +0.030 (−0.019, +0.084) | — | — |
+| `routine_task_intensity` | +0.0088 (+0.0066, +0.0118) | +0.025 (+0.003, +0.050) | +0.0027 (−0.0166, +0.0221) | −0.005 (−0.067, +0.053) |
+| `computerisation_probability` | +0.0063 (−0.0010, +0.0130) | +0.025 (−0.018, +0.074) | +0.0002 (−0.0143, +0.0137) | −0.005 (−0.038, +0.027) |
+| `abstract_task_content` | +0.0040 (−0.0011, +0.0113) | +0.010 (−0.027, +0.055) | −0.0022 (−0.0144, +0.0128) | −0.020 (−0.045, +0.009) |
+| `log_median_wage_2022` | −0.0059 (−0.0099, −0.0017) | −0.026 (−0.054, +0.006) | −0.0121 (−0.0332, +0.0086) | −0.056 (−0.102, −0.005) |
+| `persistence` | +0.1719 (+0.1242, +0.2280) | +0.390 (+0.305, +0.502) | +0.1663 (+0.1140, +0.2327) | +0.363 (+0.283, +0.482) |
+
+**CPS detailed occupations:**
+
+| Candidate | − dynamic: OOS R² | − dynamic: Fisher z | − composition: OOS R² | − composition: Fisher z |
+|---|---|---|---|---|
+| `composition_net_change` | +0.0054 (+0.0018, +0.0101) | +0.036 (+0.019, +0.054) | — | — |
+| `routine_task_intensity` | +0.0012 (−0.0019, +0.0041) | +0.008 (−0.008, +0.023) | −0.0042 (−0.0101, +0.0007) | −0.028 (−0.051, −0.007) |
+| `computerisation_probability` | +0.0005 (−0.0034, +0.0060) | +0.016 (−0.003, +0.037) | −0.0049 (−0.0065, −0.0030) | −0.020 (−0.027, −0.012) |
+| `abstract_task_content` | −0.0028 (−0.0079, +0.0026) | +0.005 (−0.022, +0.029) | −0.0082 (−0.0117, −0.0058) | −0.031 (−0.047, −0.020) |
+| `log_median_wage_2022` | −0.0032 (−0.0084, +0.0029) | +0.003 (−0.025, +0.028) | −0.0086 (−0.0136, −0.0046) | −0.033 (−0.054, −0.019) |
+| `persistence` | −0.0359 (−0.0837, −0.0082) | −0.128 (−0.162, −0.107) | −0.0412 (−0.0871, −0.0154) | −0.165 (−0.196, −0.144) |
+
+Counted over all 13 candidates paired on OOS R² (12 on Fisher z, which has no `constant_share`), with "above" and "below" meaning the 90% interval excludes zero on that side:
+
+| Level | vs dynamic, OOS R²: above / straddle / below | vs composition, OOS R²: above / straddle / below |
+|---|---|---|
+| OEWS occupations | 2 / 9 / 2 (above: `persistence`, `routine_task_intensity`) | 1 / 8 / 4 (above: `persistence`) |
+| CPS detailed | 1 / 4 / 8 (above: `composition_net_change`) | 0 / 1 / 12 (straddle: `routine_task_intensity`) |
+| OEWS sectors | 1 / 2 / 10 (above: `persistence`) | 1 / 10 / 2 (above: `persistence`) |
+| CPS groups | 1 / 5 / 7 (above: `computerisation_probability`) | 0 / 4 / 9 |
+
+What the paired results show:
+- **On OEWS occupations the static indices are not separable from the composition model.** RTI, Frey–Osborne and abstract content all have intervals that span zero against it. Against the dynamic model, RTI is ahead on both metrics (+0.0088 R², +0.025 z), and every other static index's interval spans zero or lies below.
+- **On CPS detailed occupations the composition model leads every other candidate on signed r (12 of 12 intervals below zero).** It leads 12 of 13 on OOS R²; RTI is the exception, at −0.0042 (−0.0101, +0.0007). It also leads the dynamic model on both metrics.
+- **The comparison is between fixed vectors on one history.** At CPS detailed that history is 36 autocorrelated periods, and the block bootstrap handles only short-range dependence. Read it as "on this history, the composition ordering lined up with share change more often". It is not evidence that the ordering would keep winning on new data.
+
+### Is the taxonomy routine-task intensity by another name?
+
+Each level's correlations come from its last non-excluded period, over eligible units with both scores. That is `2024→25` at OEWS occupations and `2025→26` at CPS detailed. RTI reaches OEWS occupations through the `occ1990dd` bridge. Measured 2026-12-07 from `model_comparison_collinearity_oews_occupation.csv` and `model_comparison_collinearity_cps_detailed.csv` (raw weighted r between scores, not sign-adjusted):
+
+| Pair | OEWS occupations: r (n) | CPS detailed: r (n = 232) |
+|---|---|---|
+| RTI ↔ `composition_net_change` | −0.349 (661) | −0.328 |
+| RTI ↔ `net_employment_change` | −0.514 (661) | −0.457 |
+| `composition_net_change` ↔ `computerisation_probability` | −0.712 (685) | −0.701 |
+| `composition_net_change` ↔ `log_median_wage_2022` | +0.719 (689) | +0.713 |
+| `composition_net_change` ↔ `abstract_task_content` | +0.665 (661) | +0.649 |
+| `composition_net_change` ↔ `net_employment_change` | +0.629 (696) | +0.676 |
+
+What these correlations show:
+- **The direction agrees.** Routine-intensive occupations get lower scores from both models, which predict them to lose share, just as the routine-task literature predicts.
+- **The overlap is partial.** RTI accounts for 12.2% (OEWS) and 10.7% (CPS detailed) of the weighted cross-occupation variance in the composition score (r²). For the dynamic score the figures are 26.4% and 20.9%. As a linear predictor, then, the composition taxonomy is mostly not RTI.
+- **The composition score sits closer to a broader gradient.** It correlates more strongly with Frey–Osborne computerisation, the 2022 wage level and abstract task content (|r| 0.65–0.72 at both levels) than with RTI. Its ordering resembles a "high-wage, abstract, hard-to-automate" gradient more than a routine one. These are descriptive correlations from one period's units and say nothing about mechanism.
+
+They do not settle the question in the heading. A low score correlation does not mean the two indices carry different *predictive* information about share change: the parts they share could be exactly the parts that predict. On OEWS occupations RTI and the composition model are not separable in the paired test. On CPS detailed occupations the composition model leads RTI on signed r, but the R² interval spans zero. Whether the taxonomy adds anything once RTI, Frey–Osborne and wage are held fixed needs the multivariate per-period regression of the layered stage (approach B), and that stage is where it is tested.
+
+### Reading
+
+- **The best single model depends on the instrument, so there is no defensible single winner.**
+  - On OEWS occupations, a unit's previous-year growth is far the best predictor. The OEWS estimates pool six survey panels over three years, so consecutive years share most of their sample (see the forecast section's `ρ₁ = +0.935` on `β_t`). This is a likely reason, not a measured one, for the strong persistence. On CPS, where `persistence` is mean-reverting (signed r −0.039, 6 of 7 significant periods negative), the same benchmark ranks last.
+  - Among fixed orderings, RTI, Frey–Osborne and the composition model are close on both occupation levels.
+- **The composition model holds up against published indices.** It is first at CPS detailed, second at the CPS groups and within the cluster on OEWS occupations. It does this without containing any technology data. This agrees with the general, pre-AI baseline found in the era tests. It does not show that the taxonomy measures something the routine-task literature does not.
+- **The project's AI-specific scores do not improve on the AI-free ones.** The dynamic model ranks below the composition model at every level except OEWS sectors. The AI exposure indices (`observed_exposure`, `gpt_exposure`, AIOE, `occupation_exposure`) rank at or below constant share at both occupation levels; the one above it, AIOE at CPS detailed, is wrong-signed. This is a statement about predicting annual share change since 1983 or 1999, which these indices were not built to do. It is not a statement about their validity as exposure measures.
+- **The magnitudes are small at the occupation levels.** About 1% of weighted share-change variance is predicted out of sample. A null or near-null here is expected and is not disconfirming: annual occupation share change is dominated by sampling noise and idiosyncratic shocks that no fixed ordering can capture.
+
+### Limitations
+
+- **Webb (2020) software and robot exposure are missing.** The automation family is represented only by Frey–Osborne and Autor–Dorn.
+- **The AI era has 3–4 periods per level.** No AI-era interval is reported, and one of the periods (`2022→23`) overlaps post-COVID rehiring. At CPS detailed one of the three is a partial year. At the CPS groups one is the `2024→25` classification break.
+- **All intervals treat a fixed score vector as known.** The project's own scores come from one LLM classification run. Their uncertainty, like that of every published index, is outside these intervals.
+- **Periods are autocorrelated.** Block bootstrapping (length 3) addresses short-range dependence only. The significance counts are nominal and overstate precision.
+- **Coverage and joins differ by level.** An external index's coverage at OEWS levels and at CPS detailed is not comparable (see above), and the `occ1990dd` bridge carries crosswalk error both ways.
+- **This stage measures; it does not layer.** Nothing here says how much of one model's signal survives another's. That is the layered stage's question.
+- **No result here is causal.**
+
 ## Phase 2: Post-OEWS CPS Rationalization (2A + 2B)
 
 Because OEWS ends at May 2025 while monthly CPS A-19 continues into 2026 (spanning a January 2025 population-control break and the January 2026 update, the absent October 2025 shutdown month, and high single-month household sampling noise), Phase 2 adds three complementary diagnostics without splicing CPS levels onto OEWS:

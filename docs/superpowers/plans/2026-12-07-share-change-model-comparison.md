@@ -148,7 +148,7 @@
       # long form: level, candidate_a, candidate_b, weighted_r, n_units — from the last non-excluded period's scores
   ```
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_mean_signed_r_is_fisher_z_average`: `mean_signed_r` = tanh(mean(arctanh(signed_r))).
   - `test_rank_orders_by_mean_oos_r2_within_level_and_era`.
   - `test_low_coverage_candidate_is_reported_but_unranked` (Review Focus 1): coverage 0.6 → row present, `ranked` False, `rank` NaN; the others rank 1..k without a gap.
@@ -157,9 +157,9 @@
   - `test_paired_uses_common_periods_only`: a candidate missing one period is compared with the reference on the remaining periods; `n_periods` reflects that.
   - `test_collinearity_is_symmetric_with_unit_diagonal_omitted`.
 - [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement.** Excluded periods and NaN values are dropped before every mean and bootstrap. Intervals only for era `all` and `pre_ai`; for `ai` (≤ 4 periods) the interval columns are NaN.
-- [ ] **Step 4: Run** — expect PASS.
-- [ ] **Step 5: Commit** `"Add ranking, block bootstrap, paired comparisons and collinearity"`.
+- [x] **Step 3: Implement.** Excluded periods and NaN values are dropped before every mean and bootstrap. Intervals only for era `all` and `pre_ai`; for `ai` (≤ 4 periods) the interval columns are NaN.
+- [x] **Step 4: Run** — expect PASS.
+- [x] **Step 5: Commit** `"Add ranking, block bootstrap, paired comparisons and collinearity"`.
 
 ### Task 4: Level builders and the reproduction gate
 
@@ -284,4 +284,4 @@
 
 ## Deviations log
 
-(none yet)
+- Task 3 Step 2 (run tests expecting FAIL) was not run separately: tests and implementation were written together, so the first run was already against the implementation (one test-artifact failure, fixed).

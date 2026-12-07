@@ -31,6 +31,12 @@ MINIMUM_TRAINING_PERIODS = 5
 TRAILING_TREND_WINDOW = 5
 TRAILING_TREND_MINIMUM_PERIODS = 3
 CONSTANT_SHARE = "constant_share"
+MINIMUM_COVERAGE_SHARE = 0.80
+BOOTSTRAP_BLOCK_LENGTH = 3
+BOOTSTRAP_DRAWS = 2000
+BOOTSTRAP_SEED = 20261207
+INTERVAL_PERCENTILES = (5, 95)
+PERFECT_CORRELATION_CLIP = 1 - 1e-12
 
 PERIOD_SCORE_COLUMNS = [
     "level",
@@ -49,6 +55,37 @@ PERIOD_SCORE_COLUMNS = [
     "n_training_periods",
     "is_covid",
 ]
+
+RANKING_COLUMNS = [
+    "level",
+    "candidate",
+    "label",
+    "family",
+    "kind",
+    "era",
+    "n_periods_r",
+    "mean_signed_r",
+    "n_periods_oos",
+    "mean_oos_r2",
+    "oos_r2_low",
+    "oos_r2_high",
+    "coverage_share",
+    "ranked",
+    "rank",
+]
+
+PAIRED_COLUMNS = [
+    "level",
+    "candidate",
+    "reference",
+    "metric",
+    "n_periods",
+    "mean_difference",
+    "interval_low",
+    "interval_high",
+]
+
+COLLINEARITY_COLUMNS = ["level", "candidate_a", "candidate_b", "weighted_r", "n_units"]
 
 
 @dataclass(frozen=True)
@@ -206,6 +243,173 @@ def score_periods(panel: LevelPanel, candidates: list[str]) -> pd.DataFrame:
                     row["oos_r2"] = 1.0 - float(residual / total)
             rows.append(row)
     return pd.DataFrame(rows, columns=PERIOD_SCORE_COLUMNS)
+
+
+def _block_indices(length: int, block_length: int, draws: int, seed: int) -> np.ndarray:
+    """Moving-block resampling indices, shape (draws, length), from a seeded generator."""
+    block_length = max(1, min(block_length, length))
+    blocks_per_draw = -(-length // block_length)
+    rng = np.random.default_rng(seed)
+    starts = rng.integers(0, length - block_length + 1, size=(draws, blocks_per_draw))
+    indices = (starts[:, :, None] + np.arange(block_length)[None, None, :]).reshape(draws, -1)
+    return indices[:, :length]
+
+
+def block_bootstrap_means(
+    values: np.ndarray,
+    block_length: int = BOOTSTRAP_BLOCK_LENGTH,
+    draws: int = BOOTSTRAP_DRAWS,
+    seed: int = BOOTSTRAP_SEED,
+) -> np.ndarray:
+    """Means of moving-block bootstrap resamples of a chronological vector."""
+    values = np.asarray(values, dtype=float)
+    return values[_block_indices(len(values), block_length, draws, seed)].mean(axis=1)
+
+
+def _interval(values: np.ndarray) -> tuple[float, float]:
+    """5th and 95th percentile of the block-bootstrap means; NaN with fewer than two values."""
+    if len(values) < 2:
+        return float("nan"), float("nan")
+    low, high = np.percentile(block_bootstrap_means(values), INTERVAL_PERCENTILES)
+    return float(low), float(high)
+
+
+def _fisher_z(correlations: np.ndarray) -> np.ndarray:
+    """arctanh with |r| clipped below one so a perfect correlation stays finite."""
+    return np.arctanh(np.clip(np.asarray(correlations, dtype=float), -PERFECT_CORRELATION_CLIP, PERFECT_CORRELATION_CLIP))
+
+
+def _era_subsets(scored_df: pd.DataFrame):
+    yield "all", scored_df
+    for era in ("pre_ai", "ai"):
+        yield era, scored_df[scored_df["era"] == era]
+
+
+def rank_candidates(period_scores_df: pd.DataFrame) -> pd.DataFrame:
+    """Rank candidates by mean out-of-sample R-squared within each level and era.
+
+    Excluded periods are dropped first. `mean_signed_r` is the Fisher-z average of the
+    per-period signed r. Macro candidates, candidates covering under
+    `MINIMUM_COVERAGE_SHARE` of eligible employment, and candidates with no
+    out-of-sample R-squared are reported but unranked. Intervals are computed for eras
+    `all` and `pre_ai` only.
+    """
+    scored_df = period_scores_df[~period_scores_df["is_excluded"]]
+    rows = []
+    for (level, candidate), candidate_df in scored_df.groupby(["level", "candidate"], sort=False):
+        registered = CANDIDATES.get(candidate)
+        for era, era_df in _era_subsets(candidate_df):
+            if era_df.empty:
+                continue
+            signed_r = era_df["signed_r"].dropna().to_numpy(dtype=float)
+            oos_r2 = era_df["oos_r2"].dropna().to_numpy(dtype=float)
+            low, high = _interval(oos_r2) if era != "ai" else (float("nan"), float("nan"))
+            rows.append(
+                {
+                    "level": level,
+                    "candidate": candidate,
+                    "label": registered.label if registered else candidate,
+                    "family": registered.family if registered else "",
+                    "kind": registered.kind if registered else "",
+                    "era": era,
+                    "n_periods_r": len(signed_r),
+                    "mean_signed_r": float(np.tanh(_fisher_z(signed_r).mean())) if len(signed_r) else np.nan,
+                    "n_periods_oos": len(oos_r2),
+                    "mean_oos_r2": float(oos_r2.mean()) if len(oos_r2) else np.nan,
+                    "oos_r2_low": low,
+                    "oos_r2_high": high,
+                    "coverage_share": float(era_df["coverage_share"].mean()),
+                }
+            )
+    ranking_df = pd.DataFrame(rows, columns=RANKING_COLUMNS[:-2])
+    ranking_df["ranked"] = (
+        (ranking_df["kind"] != "macro") & (ranking_df["coverage_share"] >= MINIMUM_COVERAGE_SHARE) & ranking_df["mean_oos_r2"].notna()
+    )
+    ranking_df["rank"] = ranking_df[ranking_df["ranked"]].groupby(["level", "era"])["mean_oos_r2"].rank(ascending=False, method="first")
+    return ranking_df[RANKING_COLUMNS]
+
+
+def paired_comparisons(
+    period_scores_df: pd.DataFrame,
+    references: tuple[str, ...] = ("net_employment_change", "composition_net_change"),
+) -> pd.DataFrame:
+    """Per-period differences between each candidate and each reference, with 90% intervals.
+
+    Differences are taken over the periods both have a value for, in chronological order,
+    and bootstrapped with the same block indices. The Fisher-z metric differences the
+    arctanh of the signed r; the oos_r2 metric differences the R-squared directly.
+    """
+    scored_df = period_scores_df[~period_scores_df["is_excluded"]]
+    rows = []
+    for level, level_df in scored_df.groupby("level", sort=False):
+        for metric, column in (("fisher_z_signed_r", "signed_r"), ("oos_r2", "oos_r2")):
+            wide = level_df.pivot(index="period", columns="candidate", values=column).sort_index()
+            if metric == "fisher_z_signed_r":
+                wide = wide.apply(_fisher_z)
+            for reference in references:
+                if reference not in wide.columns:
+                    continue
+                for candidate in wide.columns:
+                    if candidate == reference:
+                        continue
+                    differences = (wide[candidate] - wide[reference]).dropna().to_numpy(dtype=float)
+                    if not len(differences):
+                        continue
+                    low, high = _interval(differences)
+                    rows.append(
+                        {
+                            "level": level,
+                            "candidate": candidate,
+                            "reference": reference,
+                            "metric": metric,
+                            "n_periods": len(differences),
+                            "mean_difference": float(differences.mean()),
+                            "interval_low": low,
+                            "interval_high": high,
+                        }
+                    )
+    return pd.DataFrame(rows, columns=PAIRED_COLUMNS)
+
+
+def collinearity(panel: LevelPanel, candidates: list[str]) -> pd.DataFrame:
+    """Employment-weighted correlation between every pair of candidates' scores.
+
+    Uses the last non-excluded period with scores; one row per unordered pair in the
+    given candidate order, over eligible units with both scores present.
+    """
+    scored_periods = [period for period in panel.periods if period not in panel.excluded_periods and period in panel.scores_by_period]
+    rows = []
+    if not scored_periods:
+        return pd.DataFrame(rows, columns=COLLINEARITY_COLUMNS)
+    period = scored_periods[-1]
+    scores = panel.scores_by_period[period]
+    eligible = panel.eligible_units.get(period, pd.Index([]))
+    for position, candidate_a in enumerate(candidates):
+        for candidate_b in candidates[position + 1 :]:
+            if candidate_a not in scores.columns or candidate_b not in scores.columns:
+                continue
+            pair_df = pd.DataFrame(
+                {
+                    "a": scores[candidate_a],
+                    "b": scores[candidate_b],
+                    "weight": panel.start_employment[period],
+                }
+            )
+            pair_df = pair_df.loc[pair_df.index.intersection(eligible)]
+            pair_df = pair_df[np.isfinite(pair_df.to_numpy(dtype=float)).all(axis=1) & (pair_df["weight"] > 0)]
+            if len(pair_df) < 3 or pair_df["a"].nunique() < 2 or pair_df["b"].nunique() < 2:
+                continue
+            correlation = weighted_pearson(pair_df["a"], pair_df["b"], pair_df["weight"])
+            rows.append(
+                {
+                    "level": panel.level,
+                    "candidate_a": candidate_a,
+                    "candidate_b": candidate_b,
+                    "weighted_r": correlation.r,
+                    "n_units": len(pair_df),
+                }
+            )
+    return pd.DataFrame(rows, columns=COLLINEARITY_COLUMNS)
 
 
 def _with_scores(panel: LevelPanel, column: str, scores_by_period: dict[str, pd.Series]) -> LevelPanel:

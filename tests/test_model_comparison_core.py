@@ -201,3 +201,166 @@ def test_cyclical_beta_skipped_without_unemployment():
     with pytest.warns(UserWarning):
         result = core.add_cyclical_beta(panel, None)
     assert "cyclical_beta" not in result.scores_by_period["2005_2006"].columns
+
+
+# ---- Task 3: summaries ----
+
+
+def summary_rows(candidate, oos_values, signed_values=None, kind="static", coverage=1.0, level="oews_sector"):
+    periods = [f"{2000 + position}_{2001 + position}" for position in range(len(oos_values))]
+    signed_values = signed_values if signed_values is not None else [0.3] * len(periods)
+    return pd.DataFrame(
+        {
+            "level": level,
+            "candidate": candidate,
+            "period": periods,
+            "era": "pre_ai",
+            "is_excluded": False,
+            "n_units": 8,
+            "coverage_share": coverage,
+            "fit_r": signed_values,
+            "fit_r_unweighted": signed_values,
+            "fit_p": 0.5,
+            "signed_r": signed_values,
+            "oos_r2": oos_values,
+            "oos_slope": 1.0,
+            "n_training_periods": 5,
+            "is_covid": False,
+        }
+    )
+
+
+def register_kind(name, kind="static"):
+    core.register(Candidate(name, name.upper(), "test", 1, kind))
+
+
+def all_era(ranking_df):
+    return ranking_df[ranking_df["era"] == "all"].set_index("candidate")
+
+
+def test_mean_signed_r_is_fisher_z_average():
+    register_kind("a")
+    signed = [0.1, 0.5, 0.9, -0.2]
+    ranking_df = core.rank_candidates(summary_rows("a", [0.1] * 4, signed))
+    assert all_era(ranking_df).loc["a", "mean_signed_r"] == pytest.approx(np.tanh(np.arctanh(signed).mean()))
+
+
+def test_perfect_signed_r_stays_finite():
+    register_kind("a")
+    ranking_df = core.rank_candidates(summary_rows("a", [0.1] * 4, [1.0] * 4))
+    assert np.isfinite(all_era(ranking_df).loc["a", "mean_signed_r"])
+
+
+def test_rank_orders_by_mean_oos_r2_within_level_and_era():
+    for name in ("a", "b", "c"):
+        register_kind(name)
+    score_df = pd.concat(
+        [summary_rows("a", [0.1] * 6), summary_rows("b", [0.3] * 6), summary_rows("c", [0.2] * 6)]
+        + [summary_rows("a", [0.9] * 6, level="cps_group"), summary_rows("b", [0.0] * 6, level="cps_group")]
+    )
+    ranking_df = core.rank_candidates(score_df)
+    sector = all_era(ranking_df[ranking_df["level"] == "oews_sector"])
+    assert sector["rank"].to_dict() == {"b": 1, "c": 2, "a": 3}
+    group = all_era(ranking_df[ranking_df["level"] == "cps_group"])
+    assert group["rank"].to_dict() == {"a": 1, "b": 2}
+
+
+def test_low_coverage_candidate_is_reported_but_unranked():
+    for name in ("a", "b", "c"):
+        register_kind(name)
+    score_df = pd.concat([summary_rows("a", [0.5] * 6, coverage=0.6), summary_rows("b", [0.3] * 6), summary_rows("c", [0.2] * 6)])
+    sector = all_era(core.rank_candidates(score_df))
+    assert not sector.loc["a", "ranked"]
+    assert np.isnan(sector.loc["a", "rank"])
+    assert sector.loc["a", "coverage_share"] == pytest.approx(0.6)
+    assert sector.loc["b", "rank"] == 1
+    assert sector.loc["c", "rank"] == 2
+
+
+def test_macro_kind_is_never_ranked():
+    register_kind("a")
+    register_kind("macro_one", kind="macro")
+    score_df = pd.concat([summary_rows("a", [0.1] * 6), summary_rows("macro_one", [0.9] * 6)])
+    sector = all_era(core.rank_candidates(score_df))
+    assert not sector.loc["macro_one", "ranked"]
+    assert np.isnan(sector.loc["macro_one", "rank"])
+    assert sector.loc["a", "rank"] == 1
+
+
+def test_excluded_periods_are_dropped_from_summaries():
+    register_kind("a")
+    score_df = summary_rows("a", [0.2, 0.2, 0.2, 99.0])
+    score_df.loc[3, "is_excluded"] = True
+    row = all_era(core.rank_candidates(score_df)).loc["a"]
+    assert row["n_periods_oos"] == 3
+    assert row["mean_oos_r2"] == pytest.approx(0.2)
+
+
+def test_ai_era_has_no_interval():
+    register_kind("a")
+    score_df = summary_rows("a", [0.2, 0.3, 0.1, 0.4])
+    score_df["era"] = ["pre_ai", "pre_ai", "ai", "ai"]
+    ranking_df = core.rank_candidates(score_df).set_index("era")
+    assert np.isnan(ranking_df.loc["ai", "oos_r2_low"])
+    assert np.isfinite(ranking_df.loc["pre_ai", "oos_r2_low"])
+    assert np.isfinite(ranking_df.loc["all", "oos_r2_low"])
+
+
+def test_bootstrap_is_deterministic_and_brackets_mean():
+    series = np.array([0.1, 0.4, 0.2, 0.5, 0.3, 0.0, 0.6, 0.2, 0.35, 0.15])
+    first = core.block_bootstrap_means(series)
+    second = core.block_bootstrap_means(series)
+    assert len(first) == 2000
+    assert np.array_equal(first, second)
+    low, high = np.percentile(first, [5, 95])
+    assert low <= series.mean() <= high
+
+
+def test_paired_uses_common_periods_only():
+    register_kind("net_employment_change")
+    register_kind("a")
+    reference = summary_rows("net_employment_change", [0.1] * 8, [0.2] * 8)
+    candidate = summary_rows("a", [0.3] * 8, [0.4] * 8)
+    candidate = candidate[candidate["period"] != "2003_2004"]
+    paired_df = core.paired_comparisons(pd.concat([reference, candidate]))
+    assert set(paired_df["candidate"]) == {"a"}
+    oos_row = paired_df[paired_df["metric"] == "oos_r2"].iloc[0]
+    assert oos_row["n_periods"] == 7
+    assert oos_row["mean_difference"] == pytest.approx(0.2)
+    z_row = paired_df[paired_df["metric"] == "fisher_z_signed_r"].iloc[0]
+    assert z_row["mean_difference"] == pytest.approx(np.arctanh(0.4) - np.arctanh(0.2))
+
+
+def test_collinearity_is_symmetric_with_unit_diagonal_omitted():
+    for name in ("a", "b", "c"):
+        register_kind(name)
+    panel = synthetic_panel()
+    rng = np.random.default_rng(3)
+    panel = core.replace(
+        panel,
+        scores_by_period={
+            period: pd.DataFrame(rng.normal(size=(len(UNITS), 3)), index=pd.Index(UNITS), columns=["a", "b", "c"]) for period in PERIODS
+        },
+    )
+    collinearity_df = core.collinearity(panel, ["a", "b", "c"])
+    assert len(collinearity_df) == 3
+    assert (collinearity_df["candidate_a"] != collinearity_df["candidate_b"]).all()
+    last = panel.scores_by_period[PERIODS[-1]]
+    weights = panel.start_employment[PERIODS[-1]]
+    forward = weighted_pearson(last["a"], last["b"], weights).r
+    backward = weighted_pearson(last["b"], last["a"], weights).r
+    assert forward == pytest.approx(backward)
+    stored = collinearity_df[(collinearity_df["candidate_a"] == "a") & (collinearity_df["candidate_b"] == "b")]
+    assert stored["weighted_r"].iloc[0] == pytest.approx(forward)
+
+
+def test_coverage_share_reflects_missing_scores():
+    register()
+    panel = synthetic_panel()
+    assert np.allclose(score_periods(panel, ["cand"])["coverage_share"], 1.0)
+    gapped_scores = {period: frame.copy() for period, frame in panel.scores_by_period.items()}
+    gapped_scores["2002_2003"].loc["u0", "cand"] = np.nan
+    gapped = score_periods(core.replace(panel, scores_by_period=gapped_scores), ["cand"])
+    by_period = gapped.set_index("period")["coverage_share"]
+    assert by_period["2002_2003"] < 1.0
+    assert by_period["2001_2002"] == pytest.approx(1.0)

@@ -1,5 +1,7 @@
 # Share-Change Model Comparison Implementation Plan
 
+**Status:** complete — #52.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rank every candidate model of year-over-year employment-share change — the project's dynamic and composition models, published task/automation/AI indices, and naive benchmarks — by mean out-of-sample R², with mean signed correlation beside it, at four scoring levels.
@@ -279,7 +281,7 @@
 
   Every figure is dated (measured 2026-12-…) and names its CSV.
 - [ ] **Step 2: Dispatch `claims-auditor`** on the changed prose, then **`inference-reviewer`**. Fix what they report.
-- [ ] **Step 3: Add** `**Status:** complete` under this plan's title, naming the PR once it is open.
+- [x] **Step 3: Add** `**Status:** complete` under this plan's title, naming the PR once it is open.
 - [x] **Step 4: Commit** `"Record share-change model comparison results"`.
 
 ## Deviations log
@@ -304,7 +306,7 @@
 - Task 6: the `docs/outputs.md` rows and chart docs point to `docs/framework.md` § Share-Change Model Comparison, which Task 7 adds.
 - Task 6 Step 2: the brief said only "raise `ValueError` if any is non-empty". `check_reproduction` still raises when an era table is present but not reproduced, but when a level's era table is absent (e.g. CI without the IPUMS crosstab, where `cps_detailed_validation` skips the detailed level) it drops that level with a warning, since reproduction cannot be checked. Beyond the brief's one smoke test, two tests were added in `tests/test_model_comparison.py`: `test_level_without_era_table_is_skipped_with_warning` and `test_g4_verdict_from_this_run_wins_over_the_file_on_disk`.
 - Task 6 (controller ruling R4): `model_comparison_core.paired_comparisons` now leaves out candidates of kind `macro`, so `cyclical_beta` never appears head to head in `model_comparison_paired.csv`; test `test_paired_never_pits_a_macro_candidate_against_the_references` added in `tests/test_model_comparison_core.py`.
-- Task 7 Step 2 is unticked: `claims-auditor` and `inference-reviewer` are run by the controller as this task's review (controller ruling R5), not by the implementer. Step 3 waits for the pull request.
+- Task 7 Step 2 is unticked: `claims-auditor` and `inference-reviewer` are run by the controller as this task's review (controller ruling R5), not by the implementer. Step 3 ran when #52 was opened.
 - Task 7: `docs/charts/model_comparison_*.md` were left without measured readings. They already defer to `docs/framework.md` § Share-Change Model Comparison, so the figures live in one place.
 - Final review: a competing-model download that returns HTTP 200 with a bad body no longer reaches the compare stage. `download_competing_models` checks each payload with `zipfile.is_zipfile` (the Dorn zips, and the AIOE `.xlsx`, which is a zip container; one check covers both rather than a separate PK-magic test) and warns and skips a non-zip body instead of saving it. The Dorn and AIOE loaders now run their parse through `competing_models._parse_or_omit`, which catches `zipfile.BadZipFile`, `StopIteration` (no `.dta` member), `KeyError` (a renamed column) and `ValueError` (an unreadable workbook), warns naming the file, and returns None, as `_source_missing` does for an absent file. The AIOE crosswalk step stays outside the catch so a code bug there still raises. Tests: five in `tests/test_competing_models.py`, three in a new `tests/test_download_data.py` (mocked `requests.get`, no network).
 - Final review: `docs/framework.md` § Share-Change Model Comparison prose corrected. The magnitudes bullet now lists every ranked static candidate with a mean OOS R² interval wholly above zero (3 of 11 on OEWS occupations, adding abstract task content; 5 of 11 on CPS detailed, adding the dynamic model and offshorability). The coverage bullet now says `coverage_share` is unit-level (a unit with any scored member counts), gives member-level 2022 OEWS employment coverage of the SOC-keyed external indices (91.1% Frey–Osborne, 92.8% GPT exposure, 92.9% AIOE; denominator all 830 2022 OEWS codes, since at CPS detailed SOC candidates are outer-joined rather than restricted to report codes — restricting to report codes gives 90.6% for Frey–Osborne), and attributes the benchmarks' lower coverage to warm-up periods averaged in at zero. `docs/outputs.md`'s `coverage_share` definition updated to match.

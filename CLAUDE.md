@@ -18,6 +18,7 @@ Run specific pipeline stages:
 ```bash
 uv run main.py synthesize plot        # run two stages
 uv run main.py composition            # re-run only the experimental composition model
+uv run main.py compare                # re-run only the share-change model comparison
 uv run main.py validate               # re-run validation only
 ```
 
@@ -35,13 +36,14 @@ The pipeline has two distinct phases:
 - Checkpoints after each occupation group to `data/output/classified_all_tasks_checkpoint.csv`; safe to interrupt and resume
 - Requires `GCP_PROJECT_ID` (and optionally `GCP_LOCATION`) in `.env`
 
-**Phase 2 — Analysis** (`main.py` orchestrates four stages):
+**Phase 2 — Analysis** (`main.py` orchestrates these stages):
 1. `analyze_bls` — extracts national cross-industry employment/wage data from BLS OEWS zip files
 2. `synthesize_impacts` — joins classified tasks with Anthropic's task penetration scores, computes per-occupation impact scores
 3. `generate_plots` — produces visualizations from the impact report
 4. `validate_bls` — correlates model predictions against actual BLS employment/wage trends
 5. `synthesize_composition` — **experimental**: the demand composition model, which strips all AI data from the predictor to test whether the Bounded/Unbounded/Adversarial taxonomy applies before AI. Runs after `validate` because its era comparison scores against the AI dynamic model that `validate` writes. See `docs/framework.md` § Demand Composition Model.
-6. `forecast_composition` — projects sector composition to 2030 from a decomposition of how strongly the dynamic score has sorted sector shares each year (structural + unemployment cycle + BTOS AI adoption), under unemployment and adoption scenarios; occupations receive an allocation of their sector's change. Runs last: it reads the dynamic report and the composition stage's CPS rollup. See `docs/framework.md` § Composition Forecast.
+6. `forecast_composition` — projects sector composition to 2030 from a decomposition of how strongly the dynamic score has sorted sector shares each year (structural + unemployment cycle + BTOS AI adoption), under unemployment and adoption scenarios; occupations receive an allocation of their sector's change. Reads the dynamic report and the composition stage's CPS rollup. See `docs/framework.md` § Composition Forecast.
+7. `model_comparison` (`compare`) — ranks models of year-over-year employment-share change (the four own scores, published task/automation/AI indices from `competing_models.py`, naive benchmarks, and a cyclical macro benchmark) by out-of-sample R² at four levels — OEWS sector, OEWS occupation, CPS group, CPS detailed — never pooled. Runs last: it first checks that each level reproduces the era table an earlier stage wrote (a mismatch raises), and withholds the detailed level if gate G4 failed. Scoring lives in `model_comparison_core.py`, the level panels in `model_comparison_levels.py`.
 
 ## Project Goal
 
@@ -111,6 +113,7 @@ The workflow (`.github/workflows/release.yml`) downloads fresh O\*NET, Anthropic
 | `cps_detailed_occupation_panel.csv`, `cps_detailed_occ_crosstab.csv`, `cps_detailed_gates.csv` | local IPUMS build only, never CI (`cps_detailed_panel.py build`) | `python cps_detailed_panel.py promote` — refuses unless gates G1/G2/G5/G6 pass |
 | `dws_detailed_panel.csv`, `dws_detailed_gates.csv` | local IPUMS build only, never CI (`dws_detailed_panel.py build`) | `python dws_detailed_panel.py promote` — refuses unless gates G3/G6D pass |
 | `mlr_occupation_crosswalk.csv`, `oews_aggregate_codes.csv`, `occ1990dd_groups.csv`, `soc_crosswalks/`, `cps_soc_crosswalks/`, `occ1990dd_crosswalks/` | never — static published or hand-derived reference data | edited directly, deliberately |
+| `competing_models/frey_osborne_2017_appendix.csv` | never — Frey–Osborne (2017) appendix, extracted once from the published PDF (citation and checks in `docs/seeds.md`) | edited directly, deliberately |
 
 IPUMS terms prohibit redistributing microdata, so the IPUMS-built seeds hold aggregates only. `download_ipums_cps.py` needs `IPUMS_API_KEY`; `download_dws.py` needs `BLS_CONTACT_EMAIL` (BLS returns 403 without a contact email in the User-Agent). Both BLS fetchers warn and exit 0 under CI so the pipeline still renders from the seeds alone.
 

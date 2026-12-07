@@ -9,6 +9,7 @@ Stages (run in order after classification):
   plot       — Generate visualizations → data/output/visualizations/
   validate   — Correlate model predictions with actual BLS employment/wage trends
   forecast   — Project sector composition to 2030 → data/output/forecast_*.csv
+  compare    — Rank models of year-over-year employment-share change → data/output/model_comparison_*.csv
 
 The classify stage (make classify) is kept separate because it is expensive
 and slow (~19k LLM calls). Run it once; resume is supported via checkpoint.
@@ -19,14 +20,16 @@ import argparse
 from analyze_bls import main as analyze_bls
 from forecast_composition import run_stage as forecast_composition
 from generate_plots import main as generate_plots
+from model_comparison import run_stage as compare_models
 from synthesize_composition import run_stage as synthesize_composition
 from synthesize_impacts import synthesize
 from validate_bls import main as validate_bls
 
 # composition runs after validate: its era comparison scores the demand composition
 # model beside the AI dynamic model, whose report the validate stage writes.
-# forecast runs last: it reads the dynamic report and composition's CPS rollup.
-STAGES = ["analyze", "synthesize", "plot", "validate", "composition", "forecast"]
+# forecast reads the dynamic report and composition's CPS rollup.
+# compare runs last: it reproduces the era tables composition writes and reads every level's trends.
+STAGES = ["analyze", "synthesize", "plot", "validate", "composition", "forecast", "compare"]
 
 
 def run_pipeline(stages: list[str]) -> None:
@@ -37,6 +40,7 @@ def run_pipeline(stages: list[str]) -> None:
         "validate": ("Validating Against BLS Trends", validate_bls),
         "composition": ("Demand Composition Model (experimental)", synthesize_composition),
         "forecast": ("Composition Forecast to 2030", forecast_composition),
+        "compare": ("Model Comparison (share-change horse race)", compare_models),
     }
     total = len(stages)
     for i, stage in enumerate(stages, 1):
@@ -59,6 +63,7 @@ stages:
   validate   Correlate predictions with actual BLS trends
   composition Demand composition model — the experimental pre-AI generality test
   forecast    Decomposed-slope composition forecast to 2030
+  compare     Model comparison — rank share-change models out of sample at four levels
 
 examples:
   uv run main.py                     # run all stages

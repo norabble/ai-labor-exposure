@@ -14,15 +14,33 @@ Outputs (all under data/raw/):
   • anthropic_job_exposure.csv          — Anthropic Economic Index job exposure
   • anthropic_task_conversation_pct.csv — Claude conversation share per task
   • eloundou_exposure.csv               — Eloundou et al. theoretical exposure, by occupation
+  • occ1990dd_task_alm.zip, occ1990dd_task_offshore.zip — Autor-Dorn (2013) task content
+    and offshorability by occ1990dd, kept as published (zip of a Stata file)
+  • AIOE_DataAppendix.xlsx              — Felten-Raj-Seamans (2021) AI occupational exposure
+
+The competing-model indices are optional: a failed fetch, or a body that is not the zip
+archive each source is published as, warns and continues, and the model comparison omits
+that index (see competing_models.py for citations).
 
 Run via `make download-data`, which sequences this with the Puppeteer scripts.
 """
 
 import io
 import os
+import warnings
+import zipfile
 
 import pandas as pd
 import requests
+
+from competing_models import (
+    DORN_OFFSHORABILITY_PATH,
+    DORN_OFFSHORABILITY_URL,
+    DORN_TASKS_PATH,
+    DORN_TASKS_URL,
+    FELTEN_AIOE_PATH,
+    FELTEN_AIOE_URL,
+)
 
 ONET_TASKS_URL = "https://www.onetcenter.org/dl_files/database/db_28_2_excel/Task%20Statements.xlsx"
 ONET_TASK_RATINGS_URL = "https://www.onetcenter.org/dl_files/database/db_28_2_excel/Task%20Ratings.xlsx"
@@ -110,9 +128,46 @@ def download_eloundou_data():
     return eloundou_exposure_df
 
 
+COMPETING_MODEL_SOURCES = [
+    (DORN_TASKS_URL, DORN_TASKS_PATH),
+    (DORN_OFFSHORABILITY_URL, DORN_OFFSHORABILITY_PATH),
+    (FELTEN_AIOE_URL, FELTEN_AIOE_PATH),
+]
+
+
+def download_competing_models() -> list[str]:
+    """Fetch the published indices the model comparison ranks; warn and continue on any failure."""
+    saved_paths = []
+    for source_url, output_path in COMPETING_MODEL_SOURCES:
+        print(f"Downloading {source_url}...")
+        try:
+            source_response = requests.get(source_url, timeout=60)
+            source_response.raise_for_status()
+        except requests.RequestException as fetch_error:
+            warnings.warn(f"Could not fetch {source_url} ({fetch_error}); the model comparison omits it", UserWarning, stacklevel=2)
+            continue
+        # Every competing-model source is a zip (the Dorn files, and the AIOE .xlsx, which is a zip
+        # container). A 200 carrying an HTML error page or a truncated body is not one; saving it
+        # would only defer the failure to the compare stage.
+        if not zipfile.is_zipfile(io.BytesIO(source_response.content)):
+            warnings.warn(
+                f"{source_url} returned {len(source_response.content)} bytes that are not a zip archive; "
+                "not saved, and the model comparison omits it",
+                UserWarning,
+                stacklevel=2,
+            )
+            continue
+        with open(output_path, "wb") as output_file:
+            output_file.write(source_response.content)
+        print(f"Saved {output_path} ({len(source_response.content)} bytes)")
+        saved_paths.append(output_path)
+    return saved_paths
+
+
 if __name__ == "__main__":
     os.makedirs("data/raw/", exist_ok=True)
     download_onet_tasks()
     download_onet_task_ratings()
     download_anthropic_data()
     download_eloundou_data()
+    download_competing_models()

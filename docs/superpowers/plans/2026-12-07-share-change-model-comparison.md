@@ -79,7 +79,7 @@
       # fit_r, fit_r_unweighted, fit_p, signed_r, oos_r2, oos_slope, n_training_periods, is_covid
   ```
 
-- [ ] **Step 1: Write failing tests** in `tests/test_model_comparison_core.py` on a synthetic panel (8 units, 10 periods `2000_2001`…`2009_2010`, one excluded period `2005_2006`) built by a `synthetic_panel(...)` fixture:
+- [x] **Step 1: Write failing tests** in `tests/test_model_comparison_core.py` on a synthetic panel (8 units, 10 periods `2000_2001`…`2009_2010`, one excluded period `2005_2006`) built by a `synthetic_panel(...)` fixture:
   - `test_period_pairs_demeans_target_and_score`: weighted means of `score` and `target` are 0 to 1e-12.
   - `test_fit_r_equals_weighted_pearson_on_raw_growth`: `fit_r` equals `weighted_pearson(score, raw growth, start_employment).r`, so demeaning changes nothing.
   - `test_period_pairs_none_when_score_constant` and `test_period_pairs_none_below_minimum_units` (Review Focus 5).
@@ -90,13 +90,13 @@
   - `test_training_weights_sum_to_one_per_period`: doubling all employment in one training period leaves `oos_slope` unchanged.
   - `test_signed_r_uses_declared_sign`: a candidate registered with `declared_sign = -1` has `signed_r == -fit_r`.
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_model_comparison_core.py -v` — expect FAIL (module missing).
+- [x] **Step 2: Run** `uv run pytest tests/test_model_comparison_core.py -v` — expect FAIL (module missing).
 
-- [ ] **Step 3: Implement** `LevelPanel`, `Candidate`, `CANDIDATES` (empty dict plus a `register(candidate)` helper), `period_pairs`, `score_periods` in `model_comparison_core.py`. `coverage_share` = start employment of units with a score ÷ start employment of all eligible units with growth. `era` from `is_ai_era(f"emp_growth_{period}")`. The OOS slope follows Global Constraints exactly.
+- [x] **Step 3: Implement** `LevelPanel`, `Candidate`, `CANDIDATES` (empty dict plus a `register(candidate)` helper), `period_pairs`, `score_periods` in `model_comparison_core.py`. `coverage_share` = start employment of units with a score ÷ start employment of all eligible units with growth. `era` from `is_ai_era(f"emp_growth_{period}")`. The OOS slope follows Global Constraints exactly.
 
-- [ ] **Step 4: Run** the tests — expect PASS. `uv run ruff check model_comparison_core.py tests/test_model_comparison_core.py`.
+- [x] **Step 4: Run** the tests — expect PASS. `uv run ruff check model_comparison_core.py tests/test_model_comparison_core.py`.
 
-- [ ] **Step 5: Commit** `git commit -m "Add LevelPanel and per-period out-of-sample scoring for model comparison"` (tick this task's boxes in this plan in the same commit).
+- [x] **Step 5: Commit** `git commit -m "Add LevelPanel and per-period out-of-sample scoring for model comparison"` (tick this task's boxes in this plan in the same commit).
 
 ### Task 2: Naive and macro benchmarks
 
